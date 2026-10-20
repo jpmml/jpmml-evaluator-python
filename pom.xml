@@ -5,32 +5,27 @@
 	<parent>
 		<groupId>org.jpmml</groupId>
 		<artifactId>jpmml-parent</artifactId>
-		<version>1.0.14</version>
+		<version>1.0.22</version>
 	</parent>
 
-	<groupId>org.jpmml</groupId>
 	<artifactId>jpmml-evaluator-python</artifactId>
 	<version>1.5-SNAPSHOT</version>
+
+	<name>JPMML-Evaluator-Python</name>
+	<description>PMML evaluator library for Python</description>
+	<url>https://github.com/jpmml/jpmml-evaluator-python</url>
 
 	<licenses>
 		<license>
 			<name>GNU Affero General Public License (AGPL) version 3.0</name>
 			<url>http://www.gnu.org/licenses/agpl-3.0.html</url>
-			<distribution>repo</distribution>
 		</license>
 	</licenses>
-	
-	<developers>
-		<developer>
-			<id>villu.ruusmann</id>
-			<name>Villu Ruusmann</name>
-		</developer>
-	</developers>
-	
+
 	<scm>
 		<connection>scm:git:git@github.com:jpmml/jpmml-evaluator-python.git</connection>
 		<developerConnection>scm:git:git@github.com:jpmml/jpmml-evaluator-python.git</developerConnection>
-		<url>git://github.com/jpmml/jpmml-evaluator-python.git</url>
+		<url>https://github.com/jpmml/jpmml-evaluator-python</url>
 		<tag>HEAD</tag>
 	</scm>
 	<issueManagement>
