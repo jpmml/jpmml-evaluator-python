@@ -4,8 +4,8 @@
 	
 	<parent>
 		<groupId>org.jpmml</groupId>
-		<artifactId>jpmml-parent</artifactId>
-		<version>1.0.22</version>
+		<artifactId>jpmml-evaluator-parent</artifactId>
+		<version>1.0.1</version>
 	</parent>
 
 	<artifactId>jpmml-evaluator-python</artifactId>
@@ -14,13 +14,6 @@
 	<name>JPMML-Evaluator-Python</name>
 	<description>PMML evaluator library for Python</description>
 	<url>https://github.com/jpmml/jpmml-evaluator-python</url>
-
-	<licenses>
-		<license>
-			<name>GNU Affero General Public License (AGPL) version 3.0</name>
-			<url>http://www.gnu.org/licenses/agpl-3.0.html</url>
-		</license>
-	</licenses>
 
 	<scm>
 		<connection>scm:git:git@github.com:jpmml/jpmml-evaluator-python.git</connection>
@@ -90,12 +83,10 @@
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-api</artifactId>
-			<version>${slf4j.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-jdk14</artifactId>
-			<version>${slf4j.version}</version>
 		</dependency>
 	</dependencies>
 
