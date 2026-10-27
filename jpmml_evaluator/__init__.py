@@ -7,6 +7,11 @@ from pathlib import Path
 
 import numpy
 
+try:
+	import polars
+except ImportError:
+	polars = None
+
 from .metadata import __copyright__, __license__, __version__
 
 def _canonicalize(arguments, nan_as_missing):
@@ -16,8 +21,14 @@ def _canonicalize(arguments, nan_as_missing):
 	return arguments
 
 def _canonicalizeAll(arguments_df, nan_as_missing):
-	if nan_as_missing:
-		arguments_df = arguments_df.replace({numpy.nan: None})
+	if isinstance(arguments_df, DataFrame):
+		if nan_as_missing:
+			arguments_df = arguments_df.replace({numpy.nan: None})
+	elif (polars is not None) and isinstance(arguments_df, polars.DataFrame):
+		if nan_as_missing:
+			arguments_df = arguments_df.with_columns(polars.col(polars.Float32, polars.Float64).fill_nan(None))
+	else:
+		raise TypeError()
 	return arguments_df
 
 class PythonEvaluatorUtil:
@@ -187,10 +198,18 @@ class Evaluator(JavaObject):
 
 	def evaluateAll(self, arguments_df, nan_as_missing = True, error_col = "errors", parallelism = -1):
 		arguments_df = _canonicalizeAll(arguments_df, nan_as_missing = nan_as_missing)
-		columns = arguments_df.columns.tolist()
-		data = []
-		for column in columns:
-			data.append(arguments_df[column].tolist())
+		if isinstance(arguments_df, DataFrame):
+			columns = arguments_df.columns.tolist()
+			data = []
+			for column in columns:
+				data.append(arguments_df[column].tolist())
+		elif (polars is not None) and isinstance(arguments_df, polars.DataFrame):
+			columns = arguments_df.columns
+			data = []
+			for column in columns:
+				data.append(arguments_df.get_column(column).to_list())
+		else:
+			raise TypeError()
 		arguments_dict = {
 			"columns" : columns,
 			"data" : data
@@ -199,18 +218,29 @@ class Evaluator(JavaObject):
 		columns = results_dict["columns"]
 		data = results_dict["data"]
 		errors = results_dict["errors"]
-		results_df = DataFrame()
-		for idx, column in enumerate(columns):
-			results_df[column] = data[idx]
-		if len(arguments_df) == len(results_df):
-			results_df.index = arguments_df.index.copy()
-		if errors is not None:
-			errors = Series(errors, name = error_col, dtype = str)
-			if len(arguments_df) == len(errors):
-				errors.index = arguments_df.index.copy()
-		if error_col:
+		if isinstance(arguments_df, DataFrame):
+			results_df = DataFrame()
+			for idx, column in enumerate(columns):
+				results_df[column] = data[idx]
+			if len(arguments_df) == len(results_df):
+				results_df.index = arguments_df.index.copy()
 			if errors is not None:
-				results_df[error_col] = errors
+				errors = Series(errors, name = error_col, dtype = str)
+				if len(arguments_df) == len(errors):
+					errors.index = arguments_df.index.copy()
+			if error_col:
+				if errors is not None:
+					results_df[error_col] = errors
+		elif isinstance(arguments_df, polars.DataFrame):
+			results_df = polars.DataFrame({column : data[idx] for idx, column in enumerate(columns)})
+			if errors is not None:
+				errors = polars.Series(error_col, errors, dtype = polars.String)
+			if error_col:
+				if errors is not None:
+					results_df = results_df.with_columns(errors)
+		else:
+			raise TypeError()
+		if error_col:
 			return results_df
 		else:
 			return (results_df, errors)

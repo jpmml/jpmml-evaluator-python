@@ -5,6 +5,7 @@ from unittest import TestCase
 
 import numpy
 import pandas
+import polars
 
 from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, PythonEvaluatorUtil
 
@@ -53,6 +54,58 @@ class EvaluatorBuilderTest(TestCase):
 		self.assertIsInstance(evaluator, Evaluator)
 
 class EvaluatorTest(TestCase):
+
+	def checkIndex(self, arguments_df, results):
+		if isinstance(results, (pandas.DataFrame, pandas.Series)):
+			self.assertEqual(arguments_df.index.tolist(), results.index.tolist())
+			self.assertIsNot(arguments_df.index, results.index)
+		elif isinstance(results, (polars.DataFrame, polars.Series)):
+			pass
+		else:
+			raise TypeError()
+
+	def checkEvaluateAll(self, evaluator, arguments_df, error_arguments_df):
+		expected_results_df = pandas.read_csv(_resource("DecisionTreeIris.csv"), sep = ",")
+
+		targetFieldName = evaluator.getTargetFields()[0].getName()
+		probabilityOutputFieldNames = [probabilityOutputField.getName() for probabilityOutputField in evaluator.getOutputFields()[0:3]]
+
+		errorMessage = "org.jpmml.evaluator.ValueCheckException: Field \"Petal.Length\" cannot accept invalid value \"error\""
+
+		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None, parallelism = 3)
+
+		self.assertIsInstance(results_df, type(arguments_df))
+		self.assertEqual((150, 4), results_df.shape)
+		self.checkIndex(arguments_df, results_df)
+
+		self.assertEqual(expected_results_df.columns.tolist(), list(results_df.columns))
+		self.assertEqual(expected_results_df[targetFieldName].to_list(), results_df[targetFieldName].to_list())
+		self.assertTrue(numpy.allclose(expected_results_df[probabilityOutputFieldNames].to_numpy(), results_df[probabilityOutputFieldNames].to_numpy(), rtol = 1e-13, atol = 1e-13))
+
+		self.assertIsNone(errors)
+
+		results_df = evaluator.evaluateAll(error_arguments_df)
+
+		self.assertIsInstance(results_df, type(arguments_df))
+		self.assertEqual((150, 5), results_df.shape)
+		self.checkIndex(error_arguments_df, results_df)
+
+		self.assertEqual(1, sum(not pandas.isna(value) for value in results_df["errors"].to_list()))
+		self.assertTrue(pandas.isna(results_df["Species"].to_list()[13]))
+		self.assertEqual(errorMessage, results_df["errors"].to_list()[13])
+
+		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
+
+		self.assertEqual((150, 4), results_df.shape)
+		self.checkIndex(error_arguments_df, results_df)
+
+		self.assertTrue(pandas.isna(results_df["Species"].to_list()[13]))
+
+		self.assertEqual((150,), errors.shape)
+		self.checkIndex(error_arguments_df, errors)
+
+		self.assertEqual(1, sum(not pandas.isna(value) for value in errors.to_list()))
+		self.assertEqual(errorMessage, errors.to_list()[13])
 
 	def workflow(self, backend, lax):
 
@@ -164,48 +217,17 @@ class EvaluatorTest(TestCase):
 
 		evaluator.suppressResultFields([reportOutputField])
 
-		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None, parallelism = 3)
+		error_arguments_df = arguments_df.astype(object)
+		error_arguments_df.iloc[13, :] = "error"
 
-		self.assertEqual((150, 4), results_df.shape)
-		self.assertEqual(arguments_df.index.tolist(), results_df.index.tolist())
-		self.assertEqual(["row_1", "row_2", "row_3"], results_df.index.tolist()[0:3])
-		self.assertIsNot(arguments_df.index, results_df.index)
+		self.checkEvaluateAll(evaluator, arguments_df, error_arguments_df)
 
-		expected_results_df = pandas.read_csv(_resource("DecisionTreeIris.csv"), sep = ",")
+		arguments_df = polars.read_csv(_resource("Iris.csv"), separator = ",")
 
-		self.assertEqual(expected_results_df.columns.tolist(), results_df.columns.tolist())
+		error_arguments_df = arguments_df.cast(polars.String)
+		for column in error_arguments_df.columns:
+			error_arguments_df[13, column] = "error"
 
-		targetFieldName = targetField.getName()
-		self.assertEqual(expected_results_df[targetFieldName].values.tolist(), results_df[targetFieldName].values.tolist())
-
-		probabilityOutputFieldNames = [probabilityOutputField.getName() for probabilityOutputField in probabilityOutputFields]
-		self.assertTrue(numpy.allclose(expected_results_df[probabilityOutputFieldNames], results_df[probabilityOutputFieldNames], rtol = 1e-13, atol = 1e-13))
-
-		self.assertIsNone(errors)
-
-		arguments_df = arguments_df.astype(object)
-		arguments_df.iloc[13, :] = "error"
-
-		results_df = evaluator.evaluateAll(arguments_df)
-
-		self.assertEqual((150, 5), results_df.shape)
-		self.assertEqual(arguments_df.index.tolist(), results_df.index.tolist())
-
-		self.assertEqual(1, results_df["errors"].count())
-		self.assertTrue(pandas.isna(results_df["Species"].iloc[13]))
-		self.assertEqual("org.jpmml.evaluator.ValueCheckException: Field \"Petal.Length\" cannot accept invalid value \"error\"", results_df["errors"].iloc[13])
-
-		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None)
-
-		self.assertEqual((150, 4), results_df.shape)
-		self.assertEqual(arguments_df.index.tolist(), results_df.index.tolist())
-
-		self.assertTrue(pandas.isna(results_df["Species"].iloc[13]))
-
-		self.assertEqual((150,), errors.shape)
-		self.assertEqual(arguments_df.index.tolist(), errors.index.tolist())
-
-		self.assertEqual(1, errors.count())
-		self.assertEqual("org.jpmml.evaluator.ValueCheckException: Field \"Petal.Length\" cannot accept invalid value \"error\"", errors.iloc[13])
+		self.checkEvaluateAll(evaluator, arguments_df, error_arguments_df)
 
 		evaluator.suppressResultFields(None)
