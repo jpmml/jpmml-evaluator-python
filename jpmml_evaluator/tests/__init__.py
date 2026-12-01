@@ -1,6 +1,7 @@
 import os
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 import numpy
@@ -52,6 +53,16 @@ class EvaluatorBuilderTest(TestCase):
 		evaluator = make_evaluator(resource_string, backend = backend)
 
 		self.assertIsInstance(evaluator, Evaluator)
+
+		with TemporaryDirectory() as tmp_dir:
+			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+
+			self.assertFalse(transpile_path.exists())
+
+			evaluator = make_evaluator(resource_path, backend = backend, transpile = transpile_path)
+
+			self.assertIsInstance(evaluator, Evaluator)
+			self.assertTrue(transpile_path.is_file())
 
 class EvaluatorTest(TestCase):
 

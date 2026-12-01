@@ -299,8 +299,8 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 		return self
 
 	def loadFile(self, path):
-		if isinstance(path, Path):
-			path = str(path)
+		if isinstance(path, os.PathLike):
+			path = os.fspath(path)
 		javaFile = self.backend.newObject("java.io.File", path)
 		self.javaModelEvaluatorBuilder.load(javaFile)
 		return self
@@ -319,6 +319,8 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 		return self
 
 	def transpile(self, path = None):
+		if isinstance(path, os.PathLike):
+			path = os.fspath(path)
 		if path:
 			javaFile = self.backend.newObject("java.io.File", path)
 			javaTranspiler = self.backend.newObject("org.jpmml.transpiler.FileTranspiler", None, javaFile)
@@ -348,9 +350,10 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 
 	Parameters:
 	----------
-	obj: string or bytes
-		The object to load. Either a path to a PMML file in local filesystem,
-		or a PMML string or byte array.
+	obj: Path-like, string or bytes
+		Loads the model from PMML XML.
+		If Path-like, loads it from the corresponding file in local filesystem.
+		If string or bytes, parses it as-is.
 
 	backend: JavaBackend or string
 		The Java backend or its alias
@@ -365,8 +368,10 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 	reporting: boolean
 		If True, activate the reporting Value API.
 
-	transpile: boolean or string
-		If not False, perform transpilation.
+	transpile: Path-like or boolean
+		Performs transpilation.
+		If Path-like, writes the JAR file to the corresponding file in local filesystem.
+		If True, keeps the JAR file in memory.
 	"""
 
 	if isinstance(backend, JavaBackend):
@@ -379,7 +384,7 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 	evaluatorBuilder = LoadingModelEvaluatorBuilder(backend, lax) \
 		.setLocatable(locatable)
 
-	if isinstance(obj, Path):
+	if isinstance(obj, os.PathLike):
 		evaluatorBuilder = evaluatorBuilder.loadFile(obj)
 	elif isinstance(obj, str):
 		if len(obj) < 1024 and os.path.isfile(obj):
@@ -395,7 +400,7 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 		evaluatorBuilder = evaluatorBuilder.setReportingValueFactoryFactory()
 
 	if transpile:
-		evaluatorBuilder = evaluatorBuilder.transpile(transpile if isinstance(transpile, str) else None)
+		evaluatorBuilder = evaluatorBuilder.transpile(transpile if isinstance(transpile, (str, os.PathLike)) else None)
 
 	return evaluatorBuilder.build()
 
@@ -412,7 +417,7 @@ def _package_data_jars(data_dir):
 	return jars
 
 def _classpath(user_classpath):
-	return _package_classpath() + user_classpath
+	return _package_classpath() + [os.fspath(user_jar) for user_jar in user_classpath]
 
 def _package_classpath():
 	return _package_data_jars("resources") + _package_data_jars("dependencies")
