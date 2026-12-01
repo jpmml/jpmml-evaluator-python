@@ -14,10 +14,13 @@ except ImportError:
 
 from .metadata import __copyright__, __license__, __version__
 
+def _is_nan(value):
+	return isinstance(value, (float, numpy.single, numpy.double)) and numpy.isnan(value)
+
 def _canonicalize(arguments, nan_as_missing):
 	if nan_as_missing:
-		for key, value in arguments.items():
-			arguments[key] = (None if (isinstance(value, (float, numpy.single, numpy.double)) and numpy.isnan(value)) else value)
+		if any(_is_nan(value) for value in arguments.values()):
+			arguments = {key : (None if _is_nan(value) else value) for key, value in arguments.items()}
 	return arguments
 
 def _canonicalizeAll(arguments_df, nan_as_missing):

@@ -15,11 +15,20 @@ class DataTest(TestCase):
 			"B" : numpy.nan,
 			"C" : str("3")
 		}
-		arguments = _canonicalize(arguments, nan_as_missing = True)
+		canonical_arguments = _canonicalize(arguments, nan_as_missing = True)
 		self.assertEqual(3, len(arguments))
-		self.assertEqual(int(1), arguments["A"])
-		self.assertEqual(None, arguments["B"])
-		self.assertEqual(str("3"), arguments["C"])
+		self.assertEqual(3, len(canonical_arguments))
+		self.assertIsNot(arguments, canonical_arguments)
+		self.assertIs(arguments["A"], canonical_arguments["A"])
+		self.assertTrue(numpy.isnan(arguments["B"]))
+		self.assertEqual(None, canonical_arguments["B"])
+		self.assertIs(arguments["C"], canonical_arguments["C"])
+		arguments = {
+			"A" : int(1),
+			"C" : str("3")
+		}
+		canonical_arguments = _canonicalize(arguments, nan_as_missing = True)
+		self.assertIs(arguments, canonical_arguments)
 
 	def test_canonicalizeAllPython(self):
 		with self.assertRaises(TypeError):
