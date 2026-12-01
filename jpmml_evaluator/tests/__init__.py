@@ -134,6 +134,16 @@ class EvaluatorTest(TestCase):
 
 		self.assertDictEqual({"int8" : 1, "int16" : 1, "int32" : 1, "float32" : float(1.0), "float64" : float(1.0)}, numpyResults)
 
+		pyArguments_dict = {
+			"columns" : ["missing", "str", "int", "float", "bool"],
+			"data" : [[None, None], [str("one"), str("two")], [int(1), int(2)], [float(1.0), float(2.0)], [bool(True), bool(False)]]
+		}
+		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, None, 1)
+
+		self.assertEqual(pyArguments_dict["columns"], pyResults_dict["columns"])
+		self.assertEqual(pyArguments_dict["data"], pyResults_dict["data"])
+		self.assertIsNone(pyResults_dict["errors"])
+
 		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) \
 			.verify()
 
