@@ -271,6 +271,7 @@ class BaseModelEvaluatorBuilder(JavaObject):
 
 	def setCheckSchema(self, checkSchema = True):
 		self.javaModelEvaluatorBuilder.setCheckSchema(checkSchema)
+		return self
 
 	def build(self):
 		try:
