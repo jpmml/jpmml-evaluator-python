@@ -194,9 +194,11 @@ public class PythonEvaluatorUtil {
 					.collect(tableCollector);
 			});
 
-			resultsTable = forkJoinPool.invoke(forkJoinTask);
-
-			forkJoinPool.shutdown();
+			try {
+				resultsTable = forkJoinPool.invoke(forkJoinTask);
+			} finally {
+				forkJoinPool.shutdown();
+			}
 		}
 
 		return formatDict(resultsTable);
