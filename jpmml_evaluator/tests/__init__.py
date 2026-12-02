@@ -132,6 +132,9 @@ class EvaluatorTest(TestCase):
 		for jvm_option in _JVM_OPTIONS:
 			self.assertTrue(inputArguments.contains(jvm_option))
 
+		with self.assertRaises(Exception):
+			backend.createJVM()
+
 		pyArguments = {
 			"missing" : None,
 			"str" : str("one"),

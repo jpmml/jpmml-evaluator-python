@@ -27,6 +27,8 @@ class Py4JBackend(JavaBackend):
 
 	@classmethod
 	def createGateway(cls, user_classpath = [], jvm_options = []):
+		if cls.gateway:
+			raise RuntimeError("Gateway is already running")
 		cls.gateway = JavaGateway.launch_gateway(classpath = os.pathsep.join(_classpath(user_classpath = user_classpath)), javaopts = jvm_options, die_on_exit = True, enable_auth = True)
 
 	@classmethod

@@ -104,6 +104,8 @@ from jpmml_evaluator.jpype import JPypeBackend
 JPypeBackend.createJVM(user_classpath = ["udf-library.jar", "udf-library-support.jar"])
 ```
 
+The `createJVM` class method is available on all backend classes (ie. `JPypeBackend`, `PyJNIusBackend` and `Py4JBackend`).
+
 ### Workflow ###
 
 Building a verified model evaluator from a PMML file:
