@@ -66,7 +66,7 @@ Guiding principles:
 3. Java methods become Python methods with the same name. In case of method overloading, the names of Python methods may have a disambiguating suffix (eg. `loadFile`, `loadInputStream`) appended to them.
 4. Java parameter types become Python parameter types.
 
-For example, the Java method `org.jpmml.evaluator.Evaluator#evaluate(Map<FieldName, ?> arguments)` has become a Python method `jpmml_evaluator.Evaluator.evaluate(arguments: dict)`.
+For example, the Java method `org.jpmml.evaluator.Evaluator#evaluate(Map<String, ?> arguments)` has become a Python method `jpmml_evaluator.Evaluator.evaluate(arguments: dict)`.
 
 ### Java backend ###
 
@@ -134,10 +134,10 @@ Evaluating a single data record:
 from jpmml_evaluator import JavaError
 
 arguments = {
-	"Sepal_Length" : 5.1,
-	"Sepal_Width" : 3.5,
-	"Petal_Length" : 1.4,
-	"Petal_Width" : 0.2
+	"Sepal.Length" : 5.1,
+	"Sepal.Width" : 3.5,
+	"Petal.Length" : 1.4,
+	"Petal.Width" : 0.2
 }
 
 try:
@@ -158,7 +158,7 @@ results_df = evaluator.evaluateAll(arguments_df, error_col = "errors")
 print(results_df)
 
 # The error column is added to the results DataFrame only if there was something erroneous happening
-errors = df_results["errors"] if "errors" in results_df.columns else None
+errors = results_df["errors"] if "errors" in results_df.columns else None
 if errors is not None:
 	pass
 ```
