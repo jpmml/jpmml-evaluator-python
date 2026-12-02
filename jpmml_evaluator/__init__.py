@@ -208,7 +208,7 @@ class Evaluator(JavaObject):
 			if error_col:
 				if errors is not None:
 					results_df[error_col] = errors
-		elif isinstance(arguments_df, polars.DataFrame):
+		elif (polars is not None) and isinstance(arguments_df, polars.DataFrame):
 			results_df = polars.DataFrame({column : data[idx] for idx, column in enumerate(columns)})
 			if errors is not None:
 				errors = polars.Series(error_col, errors, dtype = polars.String)
