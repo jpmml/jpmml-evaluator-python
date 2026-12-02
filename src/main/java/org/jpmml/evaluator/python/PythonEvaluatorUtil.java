@@ -52,6 +52,7 @@ import org.jpmml.evaluator.ResultTableCollector;
 import org.jpmml.evaluator.Table;
 import org.jpmml.evaluator.TableCollector;
 import org.jpmml.python.PickleUtil;
+import org.jpmml.python.PythonUnpickler;
 
 public class PythonEvaluatorUtil {
 
@@ -350,7 +351,7 @@ public class PythonEvaluatorUtil {
 
 	static
 	private Object unpickle(byte[] bytes) throws IOException {
-		Unpickler unpickler = new Unpickler(){
+		PythonUnpickler unpickler = new PythonUnpickler(){
 
 			@Override
 			protected Object dispatch(short key) throws PickleException, IOException {
