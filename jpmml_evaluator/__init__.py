@@ -21,7 +21,6 @@ class PythonEvaluatorUtil:
 	@staticmethod
 	def evaluate(backend, javaEvaluator, arguments, nanAsMissing, dropColumns):
 		arguments = backend.dumps(arguments)
-		dropColumns = backend.newArray("java.lang.String", dropColumns) if dropColumns else None
 		try:
 			results = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluate", javaEvaluator, arguments, nanAsMissing, dropColumns)
 		except Exception as e:
@@ -32,7 +31,6 @@ class PythonEvaluatorUtil:
 	@staticmethod
 	def evaluateAll(backend, javaEvaluator, arguments_dict, nanAsMissing, dropColumns, parallelism):
 		arguments_dict = backend.dumps(arguments_dict)
-		dropColumns = backend.newArray("java.lang.String", dropColumns) if dropColumns else None
 		try:
 			results_dict = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluateAll", javaEvaluator, arguments_dict, nanAsMissing, dropColumns, parallelism)
 		except Exception as e:
@@ -229,7 +227,7 @@ class Evaluator(JavaObject):
 
 	def suppressResultFields(self, resultFields):
 		if resultFields:
-			self.dropColumns = [resultField.getName() for resultField in resultFields]
+			self.dropColumns = self.backend.newArray("java.lang.String", [resultField.getName() for resultField in resultFields])
 		else:
 			if hasattr(self, "dropColumns"):
 				del self.dropColumns
