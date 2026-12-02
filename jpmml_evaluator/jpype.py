@@ -18,8 +18,8 @@ class JPypeBackend(JNIBackend):
 		importlib.import_module(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
-	def createJVM(cls, user_classpath = []):
-		jpype.startJVM(classpath = _classpath(user_classpath = user_classpath))
+	def createJVM(cls, user_classpath = [], jvm_options = []):
+		jpype.startJVM(*jvm_options, classpath = _classpath(user_classpath = user_classpath))
 
 	@classmethod
 	def destroyJVM(cls):

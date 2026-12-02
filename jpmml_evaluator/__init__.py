@@ -89,7 +89,7 @@ class JNIBackend(JavaBackend):
 		raise NotImplementedError()
 
 	@abstractclassmethod
-	def createJVM(cls, user_classpath = []):
+	def createJVM(cls, user_classpath = [], jvm_options = []):
 		raise NotImplementedError()
 
 	@abstractclassmethod

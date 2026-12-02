@@ -2,12 +2,12 @@ from unittest import TestCase
 
 from jpmml_evaluator.jpype import JPypeBackend
 
-from . import EvaluatorTest, EvaluatorBuilderTest
+from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
 
 class JPypeEvaluatorTest(TestCase):
 
 	def setUp(self):
-		JPypeBackend.createJVM()
+		JPypeBackend.createJVM(jvm_options = _JVM_OPTIONS)
 
 	def tearDown(self):
 		JPypeBackend.destroyJVM()

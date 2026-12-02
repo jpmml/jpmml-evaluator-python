@@ -15,9 +15,10 @@ class PyJNIusBackend(JNIBackend):
 		autoclass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
-	def createJVM(cls, user_classpath = []):
+	def createJVM(cls, user_classpath = [], jvm_options = []):
 		import jnius_config
 
+		jnius_config.add_options(*jvm_options)
 		jnius_config.set_classpath(*_classpath(user_classpath = user_classpath))
 
 	@classmethod

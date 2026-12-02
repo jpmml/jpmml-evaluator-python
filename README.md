@@ -87,6 +87,23 @@ Currently, it's possible to choose between three backend implementations:
 
 [*] - Relative timings for the `DecisionTreeIris.pmml` plus `Iris.csv` benchmark (smaller is better).
 
+The chosen backend starts the JVM automatically when it is first needed (ie. lazy start).
+If you need to pass specific configuration options to the JVM, then start the JVM explicitly beforehand:
+
+```python
+from jpmml_evaluator.jpype import JPypeBackend
+
+JPypeBackend.createJVM(jvm_options = ["-Xmx4G"])
+```
+
+Use the same approach to set up a custom classpath (eg. Java UDF libraries together with their supporting libraries):
+
+```python
+from jpmml_evaluator.jpype import JPypeBackend
+
+JPypeBackend.createJVM(user_classpath = ["udf-library.jar", "udf-library-support.jar"])
+```
+
 ### Workflow ###
 
 Building a verified model evaluator from a PMML file:

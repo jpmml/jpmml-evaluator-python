@@ -2,12 +2,12 @@ from unittest import TestCase
 
 from jpmml_evaluator.pyjnius import PyJNIusBackend
 
-from . import EvaluatorTest, EvaluatorBuilderTest
+from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
 
 class PyJNIusEvaluatorTest(TestCase):
 
 	def setUp(self):
-		PyJNIusBackend.createJVM()
+		PyJNIusBackend.createJVM(jvm_options = _JVM_OPTIONS)
 
 	def tearDown(self):
 		PyJNIusBackend.destroyJVM()

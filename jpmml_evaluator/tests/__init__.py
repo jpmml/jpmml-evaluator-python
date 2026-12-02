@@ -10,6 +10,8 @@ import polars
 
 from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, PythonEvaluatorUtil
 
+_JVM_OPTIONS = ["-Xmx256M"]
+
 def _resource(name):
 	return os.path.join(os.path.dirname(__file__), "resources", name)
 
@@ -122,6 +124,13 @@ class EvaluatorTest(TestCase):
 
 		if isinstance(backend, str):
 			backend = make_backend(backend)
+
+		runtimeMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getRuntimeMXBean")
+
+		inputArguments = runtimeMXBean.getInputArguments()
+
+		for jvm_option in _JVM_OPTIONS:
+			self.assertTrue(inputArguments.contains(jvm_option))
 
 		pyArguments = {
 			"missing" : None,

@@ -2,12 +2,12 @@ from unittest import TestCase
 
 from jpmml_evaluator.py4j import Py4JBackend
 
-from . import EvaluatorTest, EvaluatorBuilderTest
+from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
 
 class Py4JEvaluatorTest(TestCase):
 
 	def setUp(self):
-		Py4JBackend.createGateway()
+		Py4JBackend.createGateway(jvm_options = _JVM_OPTIONS)
 
 	def tearDown(self):
 		Py4JBackend.destroyGateway()

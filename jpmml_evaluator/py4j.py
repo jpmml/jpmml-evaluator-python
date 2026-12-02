@@ -26,8 +26,8 @@ class Py4JBackend(JavaBackend):
 		return cls.gateway
 
 	@classmethod
-	def createGateway(cls, user_classpath = []):
-		cls.gateway = JavaGateway.launch_gateway(classpath = os.pathsep.join(_classpath(user_classpath = user_classpath)), die_on_exit = True, enable_auth = True)
+	def createGateway(cls, user_classpath = [], jvm_options = []):
+		cls.gateway = JavaGateway.launch_gateway(classpath = os.pathsep.join(_classpath(user_classpath = user_classpath)), javaopts = jvm_options, die_on_exit = True, enable_auth = True)
 
 	@classmethod
 	def destroyGateway(cls):
