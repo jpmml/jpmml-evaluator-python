@@ -20,6 +20,12 @@ Installing a release version from PyPI:
 pip install jpmml_evaluator
 ```
 
+Installing a release version with Polars support:
+
+```
+pip install "jpmml_evaluator[polars]"
+```
+
 Alternatively, installing the latest snapshot version from GitHub:
 
 ```
@@ -173,6 +179,17 @@ print(results_df)
 
 if errors is not None:
 	pass
+```
+
+The `evaluateAll` method also supports Polars DataFrame arguments and results:
+
+```python
+import polars
+
+arguments_df = polars.read_csv("Iris.csv")
+
+results_df = evaluator.evaluateAll(arguments_df)
+print(results_df)
 ```
 
 ### Benchmarking ###
