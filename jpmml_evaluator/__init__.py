@@ -98,7 +98,7 @@ class JavaObject(object):
 
 	def __init__(self, backend):
 		if not isinstance(backend, JavaBackend):
-			raise TypeError()
+			raise TypeError("The backend object (Python class {0}) is not a {1}".format(_fqn(backend), JavaBackend.__name__))
 		self.backend = backend
 
 class JavaError(JavaObject, Exception):
@@ -189,7 +189,7 @@ class Evaluator(JavaObject):
 			for column in columns:
 				data.append(arguments_df.get_column(column).to_list())
 		else:
-			raise TypeError()
+			raise TypeError("The arguments object (Python class {0}) is not a Pandas or Polars DataFrame".format(_fqn(arguments_df)))
 		arguments_dict = {
 			"columns" : columns,
 			"data" : data
@@ -222,7 +222,7 @@ class Evaluator(JavaObject):
 				if errors is not None:
 					results_df = results_df.with_columns(errors)
 		else:
-			raise TypeError()
+			raise TypeError("The arguments object (Python class {0}) is not a Pandas or Polars DataFrame".format(_fqn(arguments_df)))
 		if error_col:
 			return results_df
 		else:
@@ -311,7 +311,7 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 
 def make_backend(alias):
 	if not isinstance(alias, str):
-		raise TypeError()
+		raise TypeError("The backend alias (Python class {0}) is not a string".format(_fqn(alias)))
 	if alias.lower() == "jpype":
 		from jpmml_evaluator.jpype import JPypeBackend
 		return JPypeBackend()
@@ -323,7 +323,7 @@ def make_backend(alias):
 		return Py4JBackend()
 	else:
 		aliases = ["jpype", "pyjnius", "py4j"]
-		raise ValueError("Java backend alias {0} not in {1}".format(alias, aliases))
+		raise ValueError("The backend alias {0!r} is not in {1}".format(alias, aliases))
 
 def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, reporting = False, transpile = False):
 	""" Builds an Evaluator based on a PMML file.
@@ -359,7 +359,7 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 	elif isinstance(backend, str):
 		backend = make_backend(backend)
 	else:
-		raise TypeError()
+		raise TypeError("The backend object (Python class {0}) is not a {1} or a backend alias string".format(_fqn(backend), JavaBackend.__name__))
 
 	evaluatorBuilder = LoadingModelEvaluatorBuilder(backend, lax) \
 		.setLocatable(locatable)
@@ -374,7 +374,7 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 	elif isinstance(obj, bytes):
 		evaluatorBuilder = evaluatorBuilder.loadBytes(obj)
 	else:
-		raise TypeError()
+		raise TypeError("The PMML XML source object (Python class {0}) is not a Path-like object, a string or a bytes object".format(_fqn(obj)))
 
 	if reporting:
 		evaluatorBuilder = evaluatorBuilder.setReportingValueFactoryFactory()
@@ -383,6 +383,10 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 		evaluatorBuilder = evaluatorBuilder.transpile(transpile if isinstance(transpile, (str, os.PathLike)) else None)
 
 	return evaluatorBuilder.build()
+
+def _fqn(obj):
+	clazz = type(obj)
+	return ".".join([clazz.__module__, clazz.__name__])
 
 def _package_data_jars(data_dir):
 	package_dir = Path(__import__("jpmml_evaluator").__file__).parent
