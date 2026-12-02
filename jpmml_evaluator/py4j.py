@@ -34,6 +34,18 @@ class Py4JBackend(JavaBackend):
 		cls.gateway.shutdown()
 		cls.gateway = None
 
+	@classmethod
+	def ensureJVM(cls):
+		cls.ensureGateway()
+
+	@classmethod
+	def createJVM(cls, user_classpath = [], jvm_options = []):
+		cls.createGateway(user_classpath = user_classpath, jvm_options = jvm_options)
+
+	@classmethod
+	def destroyJVM(cls):
+		cls.destroyGateway()
+
 	def _loadJavaClass(self, className):
 		return getattr(self.gateway.jvm, className)
 

@@ -7,10 +7,10 @@ from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
 class Py4JEvaluatorTest(TestCase):
 
 	def setUp(self):
-		Py4JBackend.createGateway(jvm_options = _JVM_OPTIONS)
+		Py4JBackend.createJVM(jvm_options = _JVM_OPTIONS)
 
 	def tearDown(self):
-		Py4JBackend.destroyGateway()
+		Py4JBackend.destroyJVM()
 
 	def test_evaluatorBuilder(self):
 		EvaluatorBuilderTest().workflow("py4j")

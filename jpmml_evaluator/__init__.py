@@ -51,6 +51,18 @@ class JavaBackend(ABC):
 	def loads(self, results):
 		return pickle.loads(results)
 
+	@abstractclassmethod
+	def ensureJVM(cls):
+		raise NotImplementedError()
+
+	@abstractclassmethod
+	def createJVM(cls, user_classpath = [], jvm_options = []):
+		raise NotImplementedError()
+
+	@abstractclassmethod
+	def destroyJVM(cls):
+		raise NotImplementedError()
+
 	def _ensureJavaClass(self, className):
 		try:
 			return self.javaClasses_[className]
@@ -83,18 +95,6 @@ class JNIBackend(JavaBackend):
 
 	def __init__(self):
 		super(JNIBackend, self).__init__()
-
-	@abstractclassmethod
-	def ensureJVM(cls):
-		raise NotImplementedError()
-
-	@abstractclassmethod
-	def createJVM(cls, user_classpath = [], jvm_options = []):
-		raise NotImplementedError()
-
-	@abstractclassmethod
-	def destroyJVM(cls):
-		raise NotImplementedError()
 
 class JavaObject(object):
 
