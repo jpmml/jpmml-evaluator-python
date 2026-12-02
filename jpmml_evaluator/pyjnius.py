@@ -25,8 +25,7 @@ class PyJNIusBackend(JNIBackend):
 		pass
 
 	def loads(self, results):
-		# Unpack jnius.ByteArray to byte array
-		results = bytearray(results[:])
+		results = results.tostring()
 		return super(PyJNIusBackend, self).loads(results)
 
 	def _loadJavaClass(self, className):
