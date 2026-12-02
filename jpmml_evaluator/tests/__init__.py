@@ -103,8 +103,8 @@ class EvaluatorTest(TestCase):
 		self.assertEqual((150, 5), results_df.shape)
 		self.checkIndex(error_arguments_df, results_df)
 
-		self.assertEqual(1, sum(not pandas.isna(value) for value in results_df["errors"].to_list()))
-		self.assertTrue(pandas.isna(results_df["Species"].to_list()[13]))
+		self.assertEqual(1, sum(value is not None for value in results_df["errors"].to_list()))
+		self.assertIsNone(results_df["Species"].to_list()[13])
 		self.assertEqual(errorMessage, results_df["errors"].to_list()[13])
 
 		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
@@ -112,12 +112,12 @@ class EvaluatorTest(TestCase):
 		self.assertEqual((150, 4), results_df.shape)
 		self.checkIndex(error_arguments_df, results_df)
 
-		self.assertTrue(pandas.isna(results_df["Species"].to_list()[13]))
+		self.assertIsNone(results_df["Species"].to_list()[13])
 
 		self.assertEqual((150,), errors.shape)
 		self.checkIndex(error_arguments_df, errors)
 
-		self.assertEqual(1, sum(not pandas.isna(value) for value in errors.to_list()))
+		self.assertEqual(1, sum(value is not None for value in errors.to_list()))
 		self.assertEqual(errorMessage, errors.to_list()[13])
 
 	def workflow(self, backend, lax):
@@ -283,7 +283,7 @@ class EvaluatorTest(TestCase):
 		self.assertEqual(arguments_df.index.tolist(), results_df.index.tolist())
 		self.assertIsNot(arguments_df.index, results_df.index)
 
-		arguments_df.set_index(("row_{}".format(row + 1) for row in arguments_df.index.tolist()), inplace = True) 
+		arguments_df = arguments_df.set_index(("row_{}".format(row + 1) for row in arguments_df.index.tolist()))
 
 		evaluator.suppressResultFields([reportOutputField])
 
@@ -291,6 +291,17 @@ class EvaluatorTest(TestCase):
 		error_arguments_df.iloc[13, :] = "error"
 
 		self.checkEvaluateAll(evaluator, arguments_df, error_arguments_df)
+
+		missing_arguments_df = arguments_df.astype(str)
+		missing_arguments_df.loc[missing_arguments_df.index[0], "Petal.Length"] = None
+
+		results_df = evaluator.evaluateAll(missing_arguments_df, nan_as_missing = True)
+		nan_results_df = evaluator.evaluateAll(missing_arguments_df, nan_as_missing = False)
+
+		self.assertEqual(results_df.columns.tolist(), nan_results_df.columns.tolist())
+		self.assertEqual(results_df["Species"].to_list(), nan_results_df["Species"].to_list())
+		if "errors" in results_df.columns:
+			self.assertEqual(results_df["errors"].to_list(), nan_results_df["errors"].to_list())
 
 		arguments_df = polars.read_csv(_resource("Iris.csv"), separator = ",")
 

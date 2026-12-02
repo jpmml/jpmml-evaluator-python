@@ -2,7 +2,7 @@ import os
 import pickle
 
 from abc import abstractmethod, abstractclassmethod, ABC
-from pandas import DataFrame, Series
+from pandas import DataFrame, Series, StringDtype
 from pathlib import Path
 
 try:
@@ -179,7 +179,10 @@ class Evaluator(JavaObject):
 			columns = arguments_df.columns.tolist()
 			data = []
 			for column in columns:
-				data.append(arguments_df[column].tolist())
+				values = arguments_df[column]
+				if isinstance(values.dtype, StringDtype):
+					values = values.to_numpy(dtype = object, na_value = None)
+				data.append(values.tolist())
 		elif (polars is not None) and isinstance(arguments_df, polars.DataFrame):
 			columns = arguments_df.columns
 			data = []
@@ -198,11 +201,14 @@ class Evaluator(JavaObject):
 		if isinstance(arguments_df, DataFrame):
 			results_df = DataFrame()
 			for idx, column in enumerate(columns):
-				results_df[column] = data[idx]
+				values = Series(data[idx])
+				if isinstance(values.dtype, StringDtype):
+					values = Series(data[idx], dtype = object)
+				results_df[column] = values
 			if len(arguments_df) == len(results_df):
 				results_df.index = arguments_df.index.copy()
 			if errors is not None:
-				errors = Series(errors, name = error_col, dtype = str)
+				errors = Series(errors, name = error_col, dtype = object)
 				if len(arguments_df) == len(errors):
 					errors.index = arguments_df.index.copy()
 			if error_col:
