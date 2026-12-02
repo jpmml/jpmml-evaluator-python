@@ -155,6 +155,14 @@ class EvaluatorTest(TestCase):
 		self.assertEqual(pyArguments_dict["data"], pyResults_dict["data"])
 		self.assertIsNone(pyResults_dict["errors"])
 
+		pyArguments_dict = {
+			"columns" : ["int"],
+			"data" : [list(range(2500))]
+		}
+		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, None, 1)
+
+		self.assertEqual(pyArguments_dict["data"], pyResults_dict["data"])
+
 		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) \
 			.verify()
 

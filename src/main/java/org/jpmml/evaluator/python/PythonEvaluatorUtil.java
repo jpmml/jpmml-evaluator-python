@@ -36,6 +36,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.google.common.collect.Maps;
+import net.razorvine.pickle.Opcodes;
+import net.razorvine.pickle.PickleException;
 import net.razorvine.pickle.Pickler;
 import net.razorvine.pickle.Unpickler;
 import net.razorvine.pickle.objects.ClassDict;
@@ -309,7 +311,27 @@ public class PythonEvaluatorUtil {
 
 	static
 	private Object unpickle(byte[] bytes) throws IOException {
-		Unpickler unpickler = new Unpickler();
+		Unpickler unpickler = new Unpickler(){
+
+			@Override
+			protected Object dispatch(short key) throws PickleException, IOException {
+
+				// XXX: The default implementation calls ArrayList#trimToSize() after every batch of appended elements,
+				// which makes the unpickling of long lists quadratic
+				if(key == Opcodes.APPENDS){
+					List<Object> values = super.stack.pop_all_since_marker();
+
+					List<Object> list = (List<Object>)super.stack.peek();
+					list.addAll(values);
+
+					return Unpickler.NO_RETURN_VALUE;
+				} else
+
+				{
+					return super.dispatch(key);
+				}
+			}
+		};
 
 		return unpickler.loads(bytes);
 	}
