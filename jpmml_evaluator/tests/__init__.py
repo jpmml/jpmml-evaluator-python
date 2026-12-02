@@ -130,7 +130,7 @@ class EvaluatorTest(TestCase):
 			"float" : float(1.0),
 			"bool" : bool(True)
 		}
-		pyResults = PythonEvaluatorUtil.evaluate(backend, None, pyArguments, None)
+		pyResults = PythonEvaluatorUtil.evaluate(backend, None, pyArguments, True, None)
 
 		self.assertDictEqual(pyArguments, pyResults)
 
@@ -141,7 +141,7 @@ class EvaluatorTest(TestCase):
 			"float32" : numpy.float32(1.0),
 			"float64" : numpy.float64(1.0)
 		}
-		numpyResults = PythonEvaluatorUtil.evaluate(backend, None, numpyArguments, None)
+		numpyResults = PythonEvaluatorUtil.evaluate(backend, None, numpyArguments, True, None)
 
 		self.assertDictEqual({"int8" : 1, "int16" : 1, "int32" : 1, "float32" : float(1.0), "float64" : float(1.0)}, numpyResults)
 
@@ -149,7 +149,7 @@ class EvaluatorTest(TestCase):
 			"columns" : ["missing", "str", "int", "float", "bool"],
 			"data" : [[None, None], [str("one"), str("two")], [int(1), int(2)], [float(1.0), float(2.0)], [bool(True), bool(False)]]
 		}
-		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, None, 1)
+		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, True, None, 1)
 
 		self.assertEqual(pyArguments_dict["columns"], pyResults_dict["columns"])
 		self.assertEqual(pyArguments_dict["data"], pyResults_dict["data"])
@@ -159,9 +159,38 @@ class EvaluatorTest(TestCase):
 			"columns" : ["int"],
 			"data" : [list(range(2500))]
 		}
-		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, None, 1)
+		pyResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, pyArguments_dict, True, None, 1)
 
 		self.assertEqual(pyArguments_dict["data"], pyResults_dict["data"])
+
+		nanArguments = {
+			"float" : float("NaN"),
+			"float32" : numpy.float32("NaN"),
+			"float64" : numpy.float64("NaN")
+		}
+		nanResults = PythonEvaluatorUtil.evaluate(backend, None, nanArguments, True, None)
+
+		self.assertDictEqual({"float" : None, "float32" : None, "float64" : None}, nanResults)
+
+		nanResults = PythonEvaluatorUtil.evaluate(backend, None, nanArguments, False, None)
+
+		self.assertEqual(3, len(nanResults))
+		self.assertTrue(all(numpy.isnan(value) for value in nanResults.values()))
+
+		nanArguments_dict = {
+			"columns" : ["float"],
+			"data" : [[float(1.0), float("NaN"), None]]
+		}
+		nanResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, nanArguments_dict, True, None, 1)
+
+		self.assertEqual(["float"], nanResults_dict["columns"])
+		self.assertEqual([[float(1.0), None, None]], nanResults_dict["data"])
+
+		nanResults_dict = PythonEvaluatorUtil.evaluateAll(backend, None, nanArguments_dict, False, None, 1)
+
+		self.assertEqual(float(1.0), nanResults_dict["data"][0][0])
+		self.assertTrue(numpy.isnan(nanResults_dict["data"][0][1]))
+		self.assertEqual(None, nanResults_dict["data"][0][2])
 
 		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) \
 			.verify()

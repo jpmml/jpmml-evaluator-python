@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import net.razorvine.pickle.Opcodes;
 import net.razorvine.pickle.PickleException;
@@ -58,23 +59,23 @@ public class PythonEvaluatorUtil {
 	}
 
 	static
-	public byte[] evaluate(Evaluator evaluator, byte[] dictBytes, String[] dropColumns) throws IOException {
+	public byte[] evaluate(Evaluator evaluator, byte[] dictBytes, boolean nanAsMissing, String[] dropColumns) throws IOException {
 		Map<String, ?> arguments = (Map)unpickle(dictBytes);
 
-		Map<String, ?> results = evaluate(evaluator, arguments, dropColumns != null ? toSet(dropColumns) : null);
+		Map<String, ?> results = evaluate(evaluator, arguments, nanAsMissing, dropColumns != null ? toSet(dropColumns) : null);
 
 		return pickle(results);
 	}
 
 	static
-	public Map<String, ?> evaluate(Evaluator evaluator, Map<String, ?> arguments, Set<String> dropColumns){
+	public Map<String, ?> evaluate(Evaluator evaluator, Map<String, ?> arguments, boolean nanAsMissing, Set<String> dropColumns){
 		Map<String, Object> pmmlArguments = new AbstractMap<String, Object>(){
 
 			@Override
 			public Object get(Object key){
 				Object value = arguments.get(key);
 
-				return toJavaPrimitive(value);
+				return toJavaValue(value, nanAsMissing);
 			}
 
 			@Override
@@ -83,7 +84,7 @@ public class PythonEvaluatorUtil {
 
 					@Override
 					public Object transformEntry(String key, Object value){
-						return toJavaPrimitive(value);
+						return toJavaValue(value, nanAsMissing);
 					}
 				};
 
@@ -105,17 +106,17 @@ public class PythonEvaluatorUtil {
 	}
 
 	static
-	public byte[] evaluateAll(Evaluator evaluator, byte[] dictBytes, String[] dropColumns, int parallelism) throws IOException {
+	public byte[] evaluateAll(Evaluator evaluator, byte[] dictBytes, boolean nanAsMissing, String[] dropColumns, int parallelism) throws IOException {
 		Map<String, ?> argumentsDict = (Map)unpickle(dictBytes);
 
-		Map<String, ?> resultsDict = evaluateAll(evaluator, argumentsDict, (dropColumns != null ? toSet(dropColumns) : null), parallelism);
+		Map<String, ?> resultsDict = evaluateAll(evaluator, argumentsDict, nanAsMissing, (dropColumns != null ? toSet(dropColumns) : null), parallelism);
 
 		return pickle(resultsDict);
 	}
 
 	static
-	public Map<String, ?> evaluateAll(Evaluator evaluator, Map<String, ?> argumentsDict, Set<String> dropColumns, int parallelism){
-		Table argumentsTable = parseDict(argumentsDict);
+	public Map<String, ?> evaluateAll(Evaluator evaluator, Map<String, ?> argumentsDict, boolean nanAsMissing, Set<String> dropColumns, int parallelism){
+		Table argumentsTable = parseDict(argumentsDict, nanAsMissing);
 
 		Function<Map<String, ?>, Object> function;
 
@@ -207,6 +208,20 @@ public class PythonEvaluatorUtil {
 	}
 
 	static
+	private Object toJavaValue(Object value, boolean nanAsMissing){
+		Object javaValue = toJavaPrimitive(value);
+
+		if(nanAsMissing){
+
+			if(isNaN(javaValue)){
+				return null;
+			}
+		}
+
+		return javaValue;
+	}
+
+	static
 	public Object toJavaPrimitive(Object value){
 
 		if(value == null){
@@ -243,6 +258,26 @@ public class PythonEvaluatorUtil {
 	}
 
 	static
+	private boolean isNaN(Object value){
+
+		if(value instanceof Float){
+			Float floatValue = (Float)value;
+
+			return floatValue.isNaN();
+		} else
+
+		if(value instanceof Double){
+			Double doubleValue = (Double)value;
+
+			return doubleValue.isNaN();
+		} else
+
+		{
+			return false;
+		}
+	}
+
+	static
 	private <E> Set<E> toSet(E[] values){
 
 		if(values.length == 0){
@@ -259,7 +294,7 @@ public class PythonEvaluatorUtil {
 	}
 
 	static
-	private Table parseDict(Map<String, ?> dict){
+	private Table parseDict(Map<String, ?> dict, boolean nanAsMissing){
 		List<String> columns = (List)dict.get("columns");
 		List<List<?>> data = (List)dict.get("data");
 
@@ -272,6 +307,10 @@ public class PythonEvaluatorUtil {
 		for(int i = 0; i < columns.size(); i++){
 			String column = columns.get(i);
 			List<?> values = data.get(i);
+
+			if(nanAsMissing){
+				values = Lists.transform(values, value -> (isNaN(value) ? null : value));
+			}
 
 			result.setValues(column, values);
 		}

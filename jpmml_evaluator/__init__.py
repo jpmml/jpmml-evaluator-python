@@ -5,34 +5,12 @@ from abc import abstractmethod, abstractclassmethod, ABC
 from pandas import DataFrame, Series
 from pathlib import Path
 
-import numpy
-
 try:
 	import polars
 except ImportError:
 	polars = None
 
 from .metadata import __copyright__, __license__, __version__
-
-def _is_nan(value):
-	return isinstance(value, (float, numpy.single, numpy.double)) and numpy.isnan(value)
-
-def _canonicalize(arguments, nan_as_missing):
-	if nan_as_missing:
-		if any(_is_nan(value) for value in arguments.values()):
-			arguments = {key : (None if _is_nan(value) else value) for key, value in arguments.items()}
-	return arguments
-
-def _canonicalizeAll(arguments_df, nan_as_missing):
-	if isinstance(arguments_df, DataFrame):
-		if nan_as_missing:
-			arguments_df = arguments_df.replace({numpy.nan: None})
-	elif (polars is not None) and isinstance(arguments_df, polars.DataFrame):
-		if nan_as_missing:
-			arguments_df = arguments_df.with_columns(polars.col(polars.Float32, polars.Float64).fill_nan(None))
-	else:
-		raise TypeError()
-	return arguments_df
 
 class PythonEvaluatorUtil:
 	JAVA_CLASS_NAME = "org.jpmml.evaluator.python.PythonEvaluatorUtil"
@@ -41,22 +19,22 @@ class PythonEvaluatorUtil:
 		raise RuntimeError()
 
 	@staticmethod
-	def evaluate(backend, javaEvaluator, arguments, dropColumns):
+	def evaluate(backend, javaEvaluator, arguments, nanAsMissing, dropColumns):
 		arguments = backend.dumps(arguments)
 		dropColumns = backend.newArray("java.lang.String", dropColumns) if dropColumns else None
 		try:
-			results = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluate", javaEvaluator, arguments, dropColumns)
+			results = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluate", javaEvaluator, arguments, nanAsMissing, dropColumns)
 		except Exception as e:
 			raise backend.toJavaError(e)
 		results = backend.loads(results)
 		return results
 
 	@staticmethod
-	def evaluateAll(backend, javaEvaluator, arguments_dict, dropColumns, parallelism):
+	def evaluateAll(backend, javaEvaluator, arguments_dict, nanAsMissing, dropColumns, parallelism):
 		arguments_dict = backend.dumps(arguments_dict)
 		dropColumns = backend.newArray("java.lang.String", dropColumns) if dropColumns else None
 		try:
-			results_dict = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluateAll", javaEvaluator, arguments_dict, dropColumns, parallelism)
+			results_dict = backend.staticInvoke(PythonEvaluatorUtil.JAVA_CLASS_NAME, "evaluateAll", javaEvaluator, arguments_dict, nanAsMissing, dropColumns, parallelism)
 		except Exception as e:
 			raise backend.toJavaError(e)
 		results_dict = backend.loads(results_dict)
@@ -195,12 +173,10 @@ class Evaluator(JavaObject):
 		return self.outputFields
 
 	def evaluate(self, arguments, nan_as_missing = True):
-		arguments = _canonicalize(arguments, nan_as_missing = nan_as_missing)
-		results = PythonEvaluatorUtil.evaluate(self.backend, self.javaEvaluator, arguments, self.dropColumns if hasattr(self, "dropColumns") else None)
+		results = PythonEvaluatorUtil.evaluate(self.backend, self.javaEvaluator, arguments, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None)
 		return results
 
 	def evaluateAll(self, arguments_df, nan_as_missing = True, error_col = "errors", parallelism = -1):
-		arguments_df = _canonicalizeAll(arguments_df, nan_as_missing = nan_as_missing)
 		if isinstance(arguments_df, DataFrame):
 			columns = arguments_df.columns.tolist()
 			data = []
@@ -217,7 +193,7 @@ class Evaluator(JavaObject):
 			"columns" : columns,
 			"data" : data
 		}
-		results_dict = PythonEvaluatorUtil.evaluateAll(self.backend, self.javaEvaluator, arguments_dict, self.dropColumns if hasattr(self, "dropColumns") else None, parallelism)
+		results_dict = PythonEvaluatorUtil.evaluateAll(self.backend, self.javaEvaluator, arguments_dict, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None, parallelism)
 		columns = results_dict["columns"]
 		data = results_dict["data"]
 		errors = results_dict["errors"]
