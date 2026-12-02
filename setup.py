@@ -1,11 +1,17 @@
+from pathlib import Path
 from setuptools import find_packages, setup
 
 exec(open("jpmml_evaluator/metadata.py").read())
+
+long_description = (Path(__file__).parent / "README.md") \
+	.read_text(encoding = "utf-8")
 
 setup(
 	name = "jpmml_evaluator",
 	version = __version__,
 	description = "PMML evaluator library for Python",
+	long_description = long_description,
+	long_description_content_type = "text/markdown",
 	author = "Villu Ruusmann",
 	author_email = "villu.ruusmann@gmail.com",
 	url = "https://github.com/jpmml/jpmml-evaluator-python",
@@ -30,5 +36,8 @@ setup(
 		"pandas",
 		"py4j>=0.10.7",
 		"pyjnius>=1.2.1"
-	]
+	],
+	extras_require = {
+		"polars" : ["polars>=1.0.0"]
+	}
 )
