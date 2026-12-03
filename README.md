@@ -88,10 +88,8 @@ Currently, it's possible to choose between three backend implementations:
 | Implementation class alias | `"jpype"` | `"pyjnius"` | `"py4j"` |
 | Type | Local JVM via JNI | Local JVM via JNI | Local or remote JVM via TCP/IP sockets |
 | Restartable | No | No | Yes |
-| Timing* for `evaluate(X)` | 1.51 -- 1.73 | 2.19 -- 2.34 | 10.12 -- 10.73 |
-| Timing* for `evaluateAll(X)` | 0.92 -- 0.98 | 0.98 -- 1.07 | 1.29 -- 1.40 |
 
-[*] - Relative timings for the `DecisionTreeIris.pmml` plus `Iris.csv` benchmark (smaller is better).
+For performance comparison, see the Benchmarking section below.
 
 The chosen backend starts the JVM automatically when it is first needed (ie. lazy start).
 If you need to pass specific configuration options to the JVM, then start the JVM explicitly beforehand:
@@ -192,13 +190,43 @@ results_df = evaluator.evaluateAll(arguments_df)
 print(results_df)
 ```
 
-### Benchmarking ###
+## Benchmarking ##
 
-Run the `examples/benchmark.py` script with a sample model and dataset:
+The `examples/benchmark.py` script evaluates a model with all three backends, and reports the timings in microseconds per data record (min -- median of five repetitions; smaller is better).
+
+Results for JPMML-Evaluator-Python 0.17.0, Python 3.11.15, Pandas 2.2.3, Java 21.0.10, 22 CPUs:
+
+| &nbsp; | JPype | PyJNIus | Py4J |
+|--------|-------|---------|------|
+| Python package | `jpype1==1.8.1` | `pyjnius==1.9.0` | `py4j==0.10.9.9` |
+
+### Small batch ###
+
+Benchmarking the `DecisionTreeIris.pmml` model with the `Iris.csv` dataset (150 data records):
 
 ```
 python -m examples.benchmark DecisionTreeIris.pmml Iris.csv
 ```
+
+| Interpreted model | JPype | PyJNIus | Py4J |
+|-------------------|-------|---------|------|
+| `evaluate(X)` | 9.88 -- 12.11 | 13.60 -- 15.67 | 103.53 -- 106.91 |
+| `evaluateAll(X, parallelism = 1)` | 12.90 -- 13.37 | 13.06 -- 13.50 | 17.27 -- 19.55 |
+| `evaluateAll(X, parallelism = -1)` | 14.11 -- 16.72 | 13.10 -- 14.50 | 18.33 -- 21.75 |
+
+### Large batch ###
+
+Benchmarking the same model with the `Iris.csv` dataset repeated a thousand times (150 000 data records):
+
+```
+python -m examples.benchmark DecisionTreeIris.pmml Iris.csv --multiplier 1000
+```
+
+| Interpreted model | JPype | PyJNIus | Py4J |
+|-------------------|-------|---------|------|
+| `evaluate(X)` | 10.59 -- 10.68 | 12.58 -- 12.62 | 96.41 -- 108.11 |
+| `evaluateAll(X, parallelism = 1)` | 2.88 -- 2.94 | 2.86 -- 3.01 | 5.72 -- 5.95 |
+| `evaluateAll(X, parallelism = -1)` | 2.21 -- 2.53 | 2.22 -- 2.33 | 4.93 -- 5.05 |
 
 # License #
 
