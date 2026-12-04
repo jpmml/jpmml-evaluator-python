@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinTask;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -45,7 +44,6 @@ import net.razorvine.pickle.objects.ClassDict;
 import numpy.core.Scalar;
 import numpy.core.ScalarUtil;
 import org.jpmml.evaluator.Evaluator;
-import org.jpmml.evaluator.EvaluatorFunction;
 import org.jpmml.evaluator.EvaluatorUtil;
 import org.jpmml.evaluator.ResultField;
 import org.jpmml.evaluator.ResultTableCollector;
@@ -119,13 +117,9 @@ public class PythonEvaluatorUtil {
 	public Map<String, ?> evaluateAll(Evaluator evaluator, Map<String, ?> argumentsDict, boolean nanAsMissing, Set<String> dropColumns, int parallelism){
 		Table argumentsTable = parseDict(argumentsDict, nanAsMissing);
 
-		Function<Map<String, ?>, Object> function;
-
-		TableCollector tableCollector;
+		Table resultsTable;
 
 		if(evaluator != null){
-			function = new EvaluatorFunction(evaluator);
-
 			List<ResultField> resultFields = Stream.concat(
 					(evaluator.getTargetFields()).stream(),
 					(evaluator.getOutputFields()).stream()
@@ -141,14 +135,41 @@ public class PythonEvaluatorUtil {
 				})
 				.collect(Collectors.toList());
 
-			tableCollector = new ResultTableCollector(resultFields, true);
+			TableCollector tableCollector = new ResultTableCollector(resultFields, true);
+
+			ForkJoinPool forkJoinPool;
+
+			if(parallelism == -1){
+				forkJoinPool = new ForkJoinPool();
+			} else
+
+			if(parallelism == 1){
+				forkJoinPool = null;
+			} else
+
+			if(parallelism > 1){
+				forkJoinPool = new ForkJoinPool(parallelism);
+			} else
+
+			{
+				throw new IllegalArgumentException();
+			}
+
+			try {
+				resultsTable = EvaluatorUtil.evaluateAll(evaluator, argumentsTable, tableCollector, forkJoinPool);
+			} finally {
+
+				if(forkJoinPool != null){
+					forkJoinPool.shutdown();
+				}
+			}
 		} else
 
 		{
 			// (Re-)materialize the data record
-			function = (arguments) -> new LinkedHashMap<>(arguments);
+			Function<Map<String, ?>, Object> function = (arguments) -> new LinkedHashMap<>(arguments);
 
-			tableCollector = new TableCollector(){
+			TableCollector tableCollector = new TableCollector(){
 
 				@Override
 				protected Table createFinisherTable(int initialSize){
@@ -173,36 +194,10 @@ public class PythonEvaluatorUtil {
 					return result;
 				}
 			};
-		}
 
-		Table resultsTable;
-
-		if(parallelism == -1){
-			resultsTable = argumentsTable.parallelStream()
-				.map(function)
-				.collect(tableCollector);
-		} else
-
-		if(parallelism == 1){
 			resultsTable = argumentsTable.stream()
 				.map(function)
 				.collect(tableCollector);
-		} else
-
-		{
-			ForkJoinPool forkJoinPool = new ForkJoinPool(parallelism);
-
-			ForkJoinTask<Table> forkJoinTask = ForkJoinTask.adapt(() -> {
-				return argumentsTable.parallelStream()
-					.map(function)
-					.collect(tableCollector);
-			});
-
-			try {
-				resultsTable = forkJoinPool.invoke(forkJoinTask);
-			} finally {
-				forkJoinPool.shutdown();
-			}
 		}
 
 		return formatDict(resultsTable);
