@@ -282,7 +282,10 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 		if isinstance(path, os.PathLike):
 			path = os.fspath(path)
 		javaFile = self.backend.newObject("java.io.File", path)
-		self.javaModelEvaluatorBuilder.load(javaFile)
+		try:
+			self.javaModelEvaluatorBuilder.load(javaFile)
+		except Exception as e:
+			raise self.backend.toJavaError(e)
 		return self
 
 	def loadString(self, string):
@@ -290,12 +293,18 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 
 	def loadBytes(self, bytes):
 		javaInputStream = self.backend.newObject("java.io.ByteArrayInputStream", bytes)
-		self.javaModelEvaluatorBuilder.load(javaInputStream)
+		try:
+			self.javaModelEvaluatorBuilder.load(javaInputStream)
+		except Exception as e:
+			raise self.backend.toJavaError(e)
 		javaInputStream.close()
 		return self
 
 	def transform(self, javaPMMLTransformer):
-		self.javaModelEvaluatorBuilder.transform(javaPMMLTransformer)
+		try:
+			self.javaModelEvaluatorBuilder.transform(javaPMMLTransformer)
+		except Exception as e:
+			raise self.backend.toJavaError(e)
 		return self
 
 	def transpile(self, path = None):

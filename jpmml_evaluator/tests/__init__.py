@@ -47,6 +47,12 @@ class EvaluatorBuilderTest(TestCase):
 
 		self.assertIsInstance(evaluator, Evaluator)
 
+		with self.assertRaises(JavaError):
+			make_evaluator(Path(_resource("Missing.pmml")), backend = backend)
+
+		with self.assertRaises(JavaError):
+			make_evaluator(bytes("<X-Test/>", "utf-8"), backend = backend)
+
 		with open(resource, "r") as file:
 			resource_string = file.read()
 
