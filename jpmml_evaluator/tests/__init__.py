@@ -6,7 +6,6 @@ from unittest import TestCase
 
 import numpy
 import pandas
-import polars
 
 from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, PythonEvaluatorUtil
 
@@ -75,6 +74,8 @@ class EvaluatorBuilderTest(TestCase):
 class EvaluatorTest(TestCase):
 
 	def checkIndex(self, arguments_df, results):
+		import polars
+
 		if isinstance(results, (pandas.DataFrame, pandas.Series)):
 			self.assertEqual(arguments_df.index.tolist(), results.index.tolist())
 			self.assertIsNot(arguments_df.index, results.index)
@@ -127,6 +128,7 @@ class EvaluatorTest(TestCase):
 		self.assertEqual(errorMessage, errors.to_list()[13])
 
 	def workflow(self, backend, lax):
+		import polars
 
 		if isinstance(backend, str):
 			backend = make_backend(backend)
