@@ -8,11 +8,15 @@ class PyJNIusBackend(JNIBackend):
 
 	@classmethod
 	def ensureJVM(cls):
-		import jnius_config
-		if jnius_config.classpath is None:
+		if not cls._isJVMCreated():
 			cls.createJVM()
 		from jnius import autoclass
 		autoclass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
+
+	@classmethod
+	def _isJVMCreated(cls):
+		import jnius_config
+		return jnius_config.classpath is not None
 
 	@classmethod
 	def createJVM(cls, user_classpath = [], jvm_options = []):

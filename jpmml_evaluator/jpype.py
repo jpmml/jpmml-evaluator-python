@@ -13,9 +13,13 @@ class JPypeBackend(JNIBackend):
 
 	@classmethod
 	def ensureJVM(cls):
-		if not jpype.isJVMStarted():
+		if not cls._isJVMCreated():
 			cls.createJVM()
 		importlib.import_module(PythonEvaluatorUtil.JAVA_CLASS_NAME)
+
+	@classmethod
+	def _isJVMCreated(cls):
+		return jpype.isJVMStarted()
 
 	@classmethod
 	def createJVM(cls, user_classpath = [], jvm_options = []):

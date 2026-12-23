@@ -54,6 +54,10 @@ class JavaBackend(ABC):
 		raise NotImplementedError()
 
 	@abstractclassmethod
+	def _isJVMCreated(cls):
+		raise NotImplementedError()
+
+	@abstractclassmethod
 	def createJVM(cls, user_classpath = [], jvm_options = []):
 		raise NotImplementedError()
 
