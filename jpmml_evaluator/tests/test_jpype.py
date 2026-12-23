@@ -3,7 +3,15 @@ from unittest import TestCase
 
 from jpmml_evaluator.jpype import JPypeBackend
 
-from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+from . import ConcurrencyTest, EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+
+class JPypeConcurrencyTest(TestCase):
+
+	def tearDown(self):
+		JPypeBackend.destroyJVM()
+
+	def test_concurrency(self):
+		ConcurrencyTest().workflow("jpype")
 
 class JPypeNonMainThreadTest(TestCase):
 

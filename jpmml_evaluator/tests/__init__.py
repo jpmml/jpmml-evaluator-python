@@ -1,7 +1,9 @@
 import os
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest import TestCase
 
 import numpy
@@ -13,6 +15,25 @@ _JVM_OPTIONS = ["-Xmx256M"]
 
 def _resource(name):
 	return os.path.join(os.path.dirname(__file__), "resources", name)
+
+class ConcurrencyTest(TestCase):
+
+	def workflow(self, backend, n = 16):
+		barrier = Barrier(n)
+
+		def evaluate():
+			barrier.wait()
+			evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
+			results = evaluator.evaluate({"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2})
+			return (evaluator.backend, results["Species"])
+
+		with ThreadPoolExecutor(max_workers = n) as executor:
+			futures = [executor.submit(evaluate) for i in range(n)]
+			backends, species = zip(*[future.result() for future in futures])
+
+		self.assertEqual(("setosa", ) * n, species)
+
+		return backends
 
 class EvaluatorBuilderTest(TestCase):
 

@@ -5,6 +5,7 @@ import sys
 from abc import abstractmethod, abstractclassmethod, ABC
 from pandas import DataFrame, Series, StringDtype
 from pathlib import Path
+from threading import RLock
 
 from .metadata import __copyright__, __license__, __version__
 
@@ -36,6 +37,8 @@ class PythonEvaluatorUtil:
 
 class JavaBackend(ABC):
 
+	_lock = RLock()
+
 	def __init__(self):
 		self.javaClasses_ = {}
 
@@ -47,8 +50,9 @@ class JavaBackend(ABC):
 
 	@classmethod
 	def ensureJVM(cls):
-		if not cls._isJVMCreated():
-			cls.createJVM()
+		with JavaBackend._lock:
+			if not cls._isJVMCreated():
+				cls.createJVM()
 
 	@abstractclassmethod
 	def _isJVMCreated(cls):

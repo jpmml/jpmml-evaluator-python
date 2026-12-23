@@ -2,7 +2,15 @@ from unittest import TestCase
 
 from jpmml_evaluator.pyjnius import PyJNIusBackend
 
-from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+from . import ConcurrencyTest, EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+
+class PyJNIusConcurrencyTest(TestCase):
+
+	def tearDown(self):
+		PyJNIusBackend.destroyJVM()
+
+	def test_concurrency(self):
+		ConcurrencyTest().workflow("pyjnius")
 
 class PyJNIusEvaluatorTest(TestCase):
 
