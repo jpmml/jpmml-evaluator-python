@@ -1,8 +1,22 @@
+from threading import Thread
 from unittest import TestCase
 
 from jpmml_evaluator.jpype import JPypeBackend
 
 from . import EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+
+class JPypeNonMainThreadTest(TestCase):
+
+	def tearDown(self):
+		JPypeBackend.destroyJVM()
+
+	def test_nonMainThread(self):
+		thread = Thread(target = JPypeBackend)
+		thread.start()
+		thread.join()
+
+		backend = JPypeBackend()
+		self.assertEqual("HELLO WORLD", backend.newObject("java.lang.String", "Hello World").toUpperCase())
 
 class JPypeEvaluatorTest(TestCase):
 

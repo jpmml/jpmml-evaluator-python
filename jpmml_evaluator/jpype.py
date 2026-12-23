@@ -1,4 +1,5 @@
 import importlib
+import threading
 
 import jpype
 import jpype.imports
@@ -19,6 +20,10 @@ class JPypeBackend(JNIBackend):
 	@classmethod
 	def createJVM(cls, user_classpath = [], jvm_options = []):
 		jpype.startJVM(*jvm_options, classpath = _classpath(user_classpath = user_classpath))
+		# If the JVM was started by a non-main thread, then detach that thread,
+		# so that the JVM can shut down in an orderly manner rather than hang indefinitely
+		if threading.current_thread() is not threading.main_thread():
+			jpype.JClass("java.lang.Thread").detach()
 
 	@classmethod
 	def destroyJVM(cls):
