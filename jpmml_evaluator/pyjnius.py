@@ -8,8 +8,7 @@ class PyJNIusBackend(JNIBackend):
 
 	@classmethod
 	def ensureJVM(cls):
-		if not cls._isJVMCreated():
-			cls.createJVM()
+		super(PyJNIusBackend, cls).ensureJVM()
 		from jnius import autoclass
 		autoclass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 

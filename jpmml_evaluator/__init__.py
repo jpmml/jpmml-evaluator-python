@@ -49,9 +49,10 @@ class JavaBackend(ABC):
 	def loads(self, results):
 		return pickle.loads(results)
 
-	@abstractclassmethod
+	@classmethod
 	def ensureJVM(cls):
-		raise NotImplementedError()
+		if not cls._isJVMCreated():
+			cls.createJVM()
 
 	@abstractclassmethod
 	def _isJVMCreated(cls):
