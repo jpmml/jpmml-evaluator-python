@@ -17,6 +17,7 @@ class Py4JBackend(JavaBackend):
 		if not gateway:
 			gateway = Py4JBackend.ensureGateway()
 		self.gateway = gateway
+		self._ensureJavaClass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
 	def ensureGateway(cls):
@@ -33,11 +34,6 @@ class Py4JBackend(JavaBackend):
 	def destroyGateway(cls):
 		cls.gateway.shutdown()
 		cls.gateway = None
-
-	@classmethod
-	def ensureJVM(cls):
-		super(Py4JBackend, cls).ensureJVM()
-		getattr(cls.gateway.jvm, PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
 	def _isJVMCreated(cls):

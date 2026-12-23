@@ -5,12 +5,7 @@ class PyJNIusBackend(JNIBackend):
 	def __init__(self):
 		super(PyJNIusBackend, self).__init__()
 		PyJNIusBackend.ensureJVM()
-
-	@classmethod
-	def ensureJVM(cls):
-		super(PyJNIusBackend, cls).ensureJVM()
-		from jnius import autoclass
-		autoclass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
+		self._ensureJavaClass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
 	def _isJVMCreated(cls):

@@ -10,11 +10,7 @@ class JPypeBackend(JNIBackend):
 	def __init__(self):
 		super(JPypeBackend, self).__init__()
 		JPypeBackend.ensureJVM()
-
-	@classmethod
-	def ensureJVM(cls):
-		super(JPypeBackend, cls).ensureJVM()
-		importlib.import_module(PythonEvaluatorUtil.JAVA_CLASS_NAME)
+		self._ensureJavaClass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
 	def _isJVMCreated(cls):
