@@ -1,14 +1,10 @@
 import os
 import pickle
+import sys
 
 from abc import abstractmethod, abstractclassmethod, ABC
 from pandas import DataFrame, Series, StringDtype
 from pathlib import Path
-
-try:
-	import polars
-except ImportError:
-	polars = None
 
 from .metadata import __copyright__, __license__, __version__
 
@@ -180,6 +176,7 @@ class Evaluator(JavaObject):
 		return results
 
 	def evaluateAll(self, arguments_df, nan_as_missing = True, error_col = "errors", parallelism = -1):
+		polars = sys.modules.get("polars")
 		if isinstance(arguments_df, DataFrame):
 			columns = arguments_df.columns.tolist()
 			data = []
