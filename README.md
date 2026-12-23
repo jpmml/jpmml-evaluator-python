@@ -91,6 +91,10 @@ Currently, it's possible to choose between three backend implementations:
 
 For performance comparison, see the Benchmarking section below.
 
+All three backends work on Linux, macOS (both Apple Silicon and Intel) and Windows.
+For JNI-based backends (ie. JPype and PyJNIus) it is critical to ensure that the Python interpreter and the JVM are of the same architecture.
+This is a common pitfall on Apple Silicon Macs when mixing native (`arm64`) and emulated (`x86_64`, via Rosetta) applications.
+
 The chosen backend starts the JVM automatically when it is first needed (ie. lazy start).
 If you need to pass specific configuration options to the JVM, then start the JVM explicitly beforehand:
 
