@@ -1,0 +1,40 @@
+name: pytest-os
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel, windows-latest]
+        python: [3.13]
+        java: [21]
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python }}
+        cache: 'pip'
+    - uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: ${{ matrix.java }}
+    - run: |
+        python -m pip install --upgrade pip
+        pip install "pytest<9.2"
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    - run: |
+        status=0
+        for test in $(python -m pytest --collect-only -q | grep "::" | tr -d "\r"); do
+          python -m pytest "$test" || status=1
+        done
+        exit $status
