@@ -32,6 +32,10 @@ class JPypeBackend(JNIBackend):
 	def _loadJavaClass(self, className):
 		return importlib.import_module(className)
 
+	def forName(self, className):
+		javaClass = self._ensureJavaClass(className)
+		return javaClass.class_
+
 	def newObject(self, className, *args):
 		javaClass = self._ensureJavaClass(className)
 		return javaClass(*args)
@@ -47,5 +51,5 @@ class JPypeBackend(JNIBackend):
 	def toJavaError(self, e):
 		from jpype import JException
 		if isinstance(e, JException):
-			return JavaError(self, e.getClass().getName(), e.getMessage(), e.getStackTrace())
+			return JavaError(self, str(e.getClass().getName()), e.getMessage(), e.getStackTrace())
 		return e

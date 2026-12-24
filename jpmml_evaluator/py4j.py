@@ -59,6 +59,10 @@ class Py4JBackend(JavaBackend):
 	def _loadJavaClass(self, className):
 		return getattr(self.gateway.jvm, className)
 
+	def forName(self, className):
+		javaClass = self._ensureJavaClass(className)
+		return javaClass._java_lang_class
+
 	def newObject(self, className, *args):
 		javaClass = self._ensureJavaClass(className)
 		return javaClass(*args)

@@ -84,6 +84,10 @@ class JavaBackend(ABC):
 		raise NotImplementedError()
 
 	@abstractmethod
+	def forName(self, className):
+		raise NotImplementedError()
+
+	@abstractmethod
 	def newArray(self, className, values):
 		raise NotImplementedError()
 
@@ -132,8 +136,8 @@ class JavaError(JavaObject, Exception):
 		return "{0}: {1}".format(self.className, self.message)
 
 	def isInstance(self, className):
-		clazz = self.backend.staticInvoke("java.lang.Class", "forName", className)
-		selfClazz = self.backend.staticInvoke("java.lang.Class", "forName", self.className)
+		clazz = self.backend.forName(className)
+		selfClazz = self.backend.forName(self.className)
 		return clazz.isAssignableFrom(selfClazz)
 
 class ModelField(JavaObject):

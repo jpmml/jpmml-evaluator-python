@@ -31,6 +31,10 @@ class PyJNIusBackend(JNIBackend):
 		from jnius import autoclass
 		return autoclass(className)
 
+	def forName(self, className):
+		javaClass = self._ensureJavaClass(className)
+		return javaClass._class
+
 	def newObject(self, className, *args):
 		javaClass = self._ensureJavaClass(className)
 		return javaClass(*args)
@@ -39,9 +43,6 @@ class PyJNIusBackend(JNIBackend):
 		return list(values)
 
 	def staticInvoke(self, className, methodName, *args):
-		if className == "java.lang.Class" and methodName == "forName":
-			from jnius import find_javaclass
-			return find_javaclass(*args)
 		javaClass = self._ensureJavaClass(className)
 		javaMember = javaClass.__dict__[methodName]
 		return javaMember(*args)
