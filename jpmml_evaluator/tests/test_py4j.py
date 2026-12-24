@@ -29,6 +29,9 @@ class Py4JEvaluatorTest(TestCase):
 	def test_evaluator(self):
 		EvaluatorTest().workflow("py4j", lax = False)
 
+	def test_classLoading(self):
+		EvaluatorTest().classLoadingWorkflow("py4j")
+
 @skipUnless(hasattr(os, "fork"), "Requires os.fork()")
 class Py4JForkTest(TestCase):
 

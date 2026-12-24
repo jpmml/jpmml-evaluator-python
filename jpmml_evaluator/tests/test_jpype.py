@@ -27,6 +27,9 @@ class JPypeEvaluatorTest(TestCase):
 	def test_evaluator(self):
 		EvaluatorTest().workflow("jpype", lax = False)
 
+	def test_classLoading(self):
+		EvaluatorTest().classLoadingWorkflow("jpype")
+
 class JPypeForkTest(TestCase):
 
 	def tearDown(self):

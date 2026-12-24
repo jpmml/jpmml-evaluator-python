@@ -26,6 +26,9 @@ class PyJNIusEvaluatorTest(TestCase):
 	def test_evaluator(self):
 		EvaluatorTest().workflow("pyjnius", lax = True)
 
+	def test_classLoading(self):
+		EvaluatorTest().classLoadingWorkflow("pyjnius")
+
 class PyJNIusForkTest(TestCase):
 
 	def tearDown(self):

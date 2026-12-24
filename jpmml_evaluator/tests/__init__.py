@@ -1,3 +1,4 @@
+import gc
 import os
 
 from concurrent.futures import ThreadPoolExecutor
@@ -150,6 +151,12 @@ class EvaluatorTest(TestCase):
 		self.assertEqual(1, sum(value is not None for value in errors.to_list()))
 		self.assertEqual(errorMessage, errors.to_list()[13])
 
+	def getUnloadedClassCount(self, backend):
+		gc.collect()
+		backend.staticInvoke("java.lang.System", "gc")
+		classLoadingMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getClassLoadingMXBean")
+		return classLoadingMXBean.getUnloadedClassCount()
+
 	def workflow(self, backend, lax):
 		if isinstance(backend, str):
 			backend = make_backend(backend)
@@ -235,6 +242,12 @@ class EvaluatorTest(TestCase):
 
 		with make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) as evaluator:
 			self.checkEvaluator(evaluator)
+
+			unloadedClassCountBeforeClose = self.getUnloadedClassCount(backend)
+
+		unloadedClassCountAfterClose = self.getUnloadedClassCount(backend)
+
+		self.assertTrue(unloadedClassCountAfterClose > unloadedClassCountBeforeClose)
 
 		self.assertIsNone(evaluator.javaEvaluator)
 		self.assertFalse(hasattr(evaluator, "inputFields"))
@@ -370,6 +383,39 @@ class EvaluatorTest(TestCase):
 		evaluator.suppressResultFields(None)
 
 		evaluator.suppressResultFields([targetField])
+
+	def classLoadingWorkflow(self, backend):
+		if isinstance(backend, str):
+			backend = make_backend(backend)
+
+		with open(_resource("DecisionTreeIris.pmml"), "rb") as file:
+			pmml = file.read()
+
+		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+
+		with TemporaryDirectory() as tmp_dir:
+			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+
+			with make_evaluator(pmml, backend = backend, reporting = True, transpile = True) as parent:
+				self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+
+				with make_evaluator(pmml.replace(b"setosa", b"Setosa"), backend = backend, transpile = transpile_path) as child:
+					self.assertEqual("Setosa", child.evaluate(arguments)["Species"])
+					self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+
+					unloadedClassCountBeforeChildClose = self.getUnloadedClassCount(backend)
+
+				unloadedClassCountAfterChildClose = self.getUnloadedClassCount(backend)
+
+				self.assertTrue(unloadedClassCountAfterChildClose > unloadedClassCountBeforeChildClose)
+
+				self.checkEvaluator(parent)
+
+				unloadedClassCountBeforeParentClose = self.getUnloadedClassCount(backend)
+
+			unloadedClassCountAfterParentClose = self.getUnloadedClassCount(backend)
+
+			self.assertTrue(unloadedClassCountAfterParentClose > unloadedClassCountBeforeParentClose)
 
 class ForkTest(TestCase):
 
