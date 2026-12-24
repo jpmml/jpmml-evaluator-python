@@ -285,11 +285,12 @@ class Evaluator(JavaObject):
 	def __exit__(self, exc_type, exc_value, traceback):
 		self.close()
 
-class BaseModelEvaluatorBuilder(JavaObject):
+class ModelEvaluatorBuilder(JavaObject):
 
-	def __init__(self, backend, javaModelEvaluatorBuilder):
-		super(BaseModelEvaluatorBuilder, self).__init__(backend)
-		self.javaModelEvaluatorBuilder = javaModelEvaluatorBuilder
+	def __init__(self, backend, javaPMML, lax = False):
+		super(ModelEvaluatorBuilder, self).__init__(backend)
+		self.javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.ModelEvaluatorBuilder", javaPMML)
+		self.setCheckSchema(not lax)
 
 	def setReportingValueFactoryFactory(self):
 		javaValueFactoryFactory = self.backend.staticInvoke("org.jpmml.evaluator.reporting.ReportingValueFactoryFactory", "newInstance")
@@ -307,18 +308,11 @@ class BaseModelEvaluatorBuilder(JavaObject):
 			raise self.backend.toJavaError(e)
 		return Evaluator(self.backend, javaEvaluator)
 
-class ModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
-
-	def __init__(self, backend, javaPMML, lax = False):
-		javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.ModelEvaluatorBuilder", javaPMML)
-		super(ModelEvaluatorBuilder, self).__init__(backend, javaModelEvaluatorBuilder)
-		self.setCheckSchema(not lax)
-
-class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
+class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 
 	def __init__(self, backend, lax = False):
-		javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.LoadingModelEvaluatorBuilder")
-		super(LoadingModelEvaluatorBuilder, self).__init__(backend, javaModelEvaluatorBuilder)
+		super(ModelEvaluatorBuilder, self).__init__(backend)
+		self.javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.LoadingModelEvaluatorBuilder")
 		self.setCheckSchema(not lax)
 
 	def setLocatable(self, locatable = False):
