@@ -167,6 +167,8 @@ def _initModelFields(backend, javaModelFields):
 
 class Evaluator(JavaObject):
 
+	JAVA_INVOKER_CLASS_NAME = "org.jpmml.evaluator.python.PythonEvaluatorInvoker"
+
 	def __init__(self, backend, javaEvaluator):
 		super(Evaluator, self).__init__(backend)
 		self.javaEvaluator = javaEvaluator
@@ -176,26 +178,29 @@ class Evaluator(JavaObject):
 			raise RuntimeError("The Evaluator object has been closed")
 		return self.javaEvaluator
 
+	def _invokeJavaEvaluator(self, methodName, *args):
+		return self.backend.staticInvoke(Evaluator.JAVA_INVOKER_CLASS_NAME, methodName, self._requireJavaEvaluator(), *args)
+
 	def verify(self):
 		try:
-			self._requireJavaEvaluator().verify()
+			self._invokeJavaEvaluator("verify")
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		return self
 
 	def getInputFields(self):
 		if not hasattr(self, "inputFields"):
-			self.inputFields = _initModelFields(self.backend, self._requireJavaEvaluator().getInputFields())
+			self.inputFields = _initModelFields(self.backend, self._invokeJavaEvaluator("getInputFields"))
 		return self.inputFields
 
 	def getTargetFields(self):
 		if not hasattr(self, "targetFields"):
-			self.targetFields = _initModelFields(self.backend, self._requireJavaEvaluator().getTargetFields())
+			self.targetFields = _initModelFields(self.backend, self._invokeJavaEvaluator("getTargetFields"))
 		return self.targetFields
 
 	def getOutputFields(self):
 		if not hasattr(self, "outputFields"):
-			self.outputFields = _initModelFields(self.backend, self._requireJavaEvaluator().getOutputFields())
+			self.outputFields = _initModelFields(self.backend, self._invokeJavaEvaluator("getOutputFields"))
 		return self.outputFields
 
 	def evaluate(self, arguments, nan_as_missing = True):
