@@ -2,7 +2,7 @@ from unittest import TestCase
 
 from jpmml_evaluator.py4j import Py4JBackend
 
-from . import ConcurrencyTest, EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+from . import ConcurrencyTest, EvaluatorBuilderTest, EvaluatorTest, _JVM_OPTIONS
 
 class Py4JConcurrencyTest(TestCase):
 

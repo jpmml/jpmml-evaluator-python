@@ -1,8 +1,10 @@
-from unittest import TestCase
+import os
+
+from unittest import skipUnless, TestCase
 
 from jpmml_evaluator.pyjnius import PyJNIusBackend
 
-from . import ConcurrencyTest, EvaluatorTest, EvaluatorBuilderTest, _JVM_OPTIONS
+from . import ConcurrencyTest, EvaluatorBuilderTest, EvaluatorTest, ForkTest, _JVM_OPTIONS
 
 class PyJNIusConcurrencyTest(TestCase):
 
@@ -25,3 +27,12 @@ class PyJNIusEvaluatorTest(TestCase):
 
 	def test_evaluator(self):
 		EvaluatorTest().workflow("pyjnius", lax = True)
+
+@skipUnless(hasattr(os, "fork"), "Requires os.fork()")
+class PyJNIusForkTest(TestCase):
+
+	def tearDown(self):
+		PyJNIusBackend.destroyJVM()
+
+	def test_fork(self):
+		ForkTest().workflow("pyjnius")

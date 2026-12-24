@@ -1,6 +1,7 @@
 import os
 
 from concurrent.futures import ThreadPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
@@ -341,3 +342,30 @@ class EvaluatorTest(TestCase):
 		self.checkEvaluateAll(evaluator, arguments_df, error_arguments_df)
 
 		evaluator.suppressResultFields(None)
+
+class ForkTest(TestCase):
+
+	def workflow(self, backend):
+		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+
+		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
+		self.assertEqual("setosa", evaluator.evaluate(arguments)["Species"])
+
+		context = get_context("fork")
+		queue = context.Queue()
+
+		def evaluate():
+			try:
+				queue.put(evaluator.evaluate(arguments)["Species"])
+			except Exception as e:
+				queue.put(e)
+
+		process = context.Process(target = evaluate)
+		process.start()
+		process.join(timeout = 60)
+
+		if process.is_alive():
+			process.kill()
+			self.fail("The forked child process did not terminate")
+
+		self.assertIsInstance(queue.get(timeout = 10), RuntimeError)

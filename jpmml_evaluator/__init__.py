@@ -96,8 +96,19 @@ class JavaBackend(ABC):
 
 class JNIBackend(JavaBackend):
 
+	_jvmPid = None
+
 	def __init__(self):
 		super(JNIBackend, self).__init__()
+
+	def _ensureJavaClass(self, className):
+		pid = os.getpid()
+		if JNIBackend._jvmPid is None:
+			JNIBackend._jvmPid = pid
+		else:
+			if JNIBackend._jvmPid != pid:
+				raise RuntimeError("The forked child process {1} cannot use a JVM that was started in the parent process {0}. Start the JVM after forking, or use the 'spawn' multiprocessing start method".format(JNIBackend._jvmPid, pid))
+		return super(JNIBackend, self)._ensureJavaClass(className)
 
 class JavaObject(object):
 
