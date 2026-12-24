@@ -292,28 +292,35 @@ class Evaluator(JavaObject):
 
 class ModelEvaluatorBuilder(JavaObject):
 
+	JAVA_INVOKER_CLASS_NAME = "org.jpmml.evaluator.python.PythonModelEvaluatorBuilderInvoker"
+
 	def __init__(self, backend, javaPMML, lax = False):
 		super(ModelEvaluatorBuilder, self).__init__(backend)
 		self.javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.ModelEvaluatorBuilder", javaPMML)
 		self.setCheckSchema(not lax)
 
+	def _invokeJavaModelEvaluatorBuilder(self, methodName, *args):
+		return self.backend.staticInvoke(type(self).JAVA_INVOKER_CLASS_NAME, methodName, self.javaModelEvaluatorBuilder, *args)
+
 	def setReportingValueFactoryFactory(self):
 		javaValueFactoryFactory = self.backend.staticInvoke("org.jpmml.evaluator.reporting.ReportingValueFactoryFactory", "newInstance")
-		self.javaModelEvaluatorBuilder.setValueFactoryFactory(javaValueFactoryFactory)
+		self._invokeJavaModelEvaluatorBuilder("setValueFactoryFactory", javaValueFactoryFactory)
 		return self
 
 	def setCheckSchema(self, checkSchema = True):
-		self.javaModelEvaluatorBuilder.setCheckSchema(checkSchema)
+		self._invokeJavaModelEvaluatorBuilder("setCheckSchema", checkSchema)
 		return self
 
 	def build(self):
 		try:
-			javaEvaluator = self.javaModelEvaluatorBuilder.build()
+			javaEvaluator = self._invokeJavaModelEvaluatorBuilder("build")
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		return Evaluator(self.backend, javaEvaluator)
 
 class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
+
+	JAVA_INVOKER_CLASS_NAME = "org.jpmml.evaluator.python.PythonLoadingModelEvaluatorBuilderInvoker"
 
 	def __init__(self, backend, lax = False):
 		super(ModelEvaluatorBuilder, self).__init__(backend)
@@ -321,7 +328,7 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 		self.setCheckSchema(not lax)
 
 	def setLocatable(self, locatable = False):
-		self.javaModelEvaluatorBuilder.setLocatable(locatable)
+		self._invokeJavaModelEvaluatorBuilder("setLocatable", locatable)
 		return self
 
 	def loadFile(self, path):
@@ -329,7 +336,7 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 			path = os.fspath(path)
 		javaFile = self.backend.newObject("java.io.File", path)
 		try:
-			self.javaModelEvaluatorBuilder.load(javaFile)
+			self._invokeJavaModelEvaluatorBuilder("load", javaFile)
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		return self
@@ -340,7 +347,7 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 	def loadBytes(self, bytes):
 		javaInputStream = self.backend.newObject("java.io.ByteArrayInputStream", bytes)
 		try:
-			self.javaModelEvaluatorBuilder.load(javaInputStream)
+			self._invokeJavaModelEvaluatorBuilder("load", javaInputStream)
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		javaInputStream.close()
@@ -348,7 +355,7 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 
 	def transform(self, javaPMMLTransformer):
 		try:
-			self.javaModelEvaluatorBuilder.transform(javaPMMLTransformer)
+			self._invokeJavaModelEvaluatorBuilder("transform", javaPMMLTransformer)
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		return self
