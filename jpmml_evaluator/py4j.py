@@ -11,12 +11,14 @@ class Py4JBackend(JavaBackend):
 
 	gateway = None
 
+	_gatewayOwnerPid = None
 
 	def __init__(self, gateway = None):
 		super(Py4JBackend, self).__init__()
 		if not gateway:
 			gateway = Py4JBackend.ensureGateway()
 		self.gateway = gateway
+		self.gatewayClientPid = os.getpid()
 		self._ensureJavaClass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
@@ -26,18 +28,21 @@ class Py4JBackend(JavaBackend):
 
 	@classmethod
 	def createGateway(cls, user_classpath = [], jvm_options = []):
-		if cls.gateway:
+		if cls._isJVMCreated():
 			raise RuntimeError("Gateway is already running")
 		cls.gateway = JavaGateway.launch_gateway(classpath = os.pathsep.join(_classpath(user_classpath = user_classpath)), javaopts = jvm_options, die_on_exit = True, enable_auth = True)
+		cls._gatewayOwnerPid = os.getpid()
 
 	@classmethod
 	def destroyGateway(cls):
-		cls.gateway.shutdown()
+		if cls._isJVMCreated():
+			cls.gateway.shutdown()
 		cls.gateway = None
+		cls._gatewayOwnerPid = None
 
 	@classmethod
 	def _isJVMCreated(cls):
-		return cls.gateway is not None
+		return (cls.gateway is not None) and (cls._gatewayOwnerPid == os.getpid())
 
 	@classmethod
 	def createJVM(cls, user_classpath = [], jvm_options = []):
@@ -46,6 +51,12 @@ class Py4JBackend(JavaBackend):
 	@classmethod
 	def destroyJVM(cls):
 		cls.destroyGateway()
+
+	def _ensureJavaClass(self, className):
+		pid = os.getpid()
+		if self.gatewayClientPid != pid:
+			raise RuntimeError("The forked child process {1} cannot use a JVM that was started in the parent process {0}. Start the JVM after forking, or use the 'spawn' multiprocessing start method".format(self.gatewayClientPid, pid))
+		return super(Py4JBackend, self)._ensureJavaClass(className)
 
 	def _loadJavaClass(self, className):
 		return getattr(self.gateway.jvm, className)

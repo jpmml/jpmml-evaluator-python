@@ -1,8 +1,10 @@
-from unittest import TestCase
+import os
+
+from unittest import skipUnless, TestCase
 
 from jpmml_evaluator.py4j import Py4JBackend
 
-from . import ConcurrencyTest, EvaluatorBuilderTest, EvaluatorTest, _JVM_OPTIONS
+from . import ConcurrencyTest, EvaluatorBuilderTest, EvaluatorTest, ForkTest, _JVM_OPTIONS
 
 class Py4JConcurrencyTest(TestCase):
 
@@ -26,3 +28,12 @@ class Py4JEvaluatorTest(TestCase):
 
 	def test_evaluator(self):
 		EvaluatorTest().workflow("py4j", lax = False)
+
+@skipUnless(hasattr(os, "fork"), "Requires os.fork()")
+class Py4JForkTest(TestCase):
+
+	def tearDown(self):
+		Py4JBackend.destroyJVM()
+
+	def test_fork(self):
+		ForkTest().workflow("py4j", restartable = True)

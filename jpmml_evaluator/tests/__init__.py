@@ -345,7 +345,7 @@ class EvaluatorTest(TestCase):
 
 class ForkTest(TestCase):
 
-	def workflow(self, backend):
+	def workflow(self, backend, restartable):
 		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
 
 		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
@@ -354,13 +354,17 @@ class ForkTest(TestCase):
 		context = get_context("fork")
 		queue = context.Queue()
 
-		def evaluate():
+		def evaluate(get_evaluator):
 			try:
-				queue.put(evaluator.evaluate(arguments)["Species"])
+				return get_evaluator().evaluate(arguments)["Species"]
 			except Exception as e:
-				queue.put(e)
+				return type(e).__name__
 
-		process = context.Process(target = evaluate)
+		def child():
+			queue.put(evaluate(lambda: evaluator))
+			queue.put(evaluate(lambda: make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)))
+
+		process = context.Process(target = child)
 		process.start()
 		process.join(timeout = 60)
 
@@ -368,4 +372,5 @@ class ForkTest(TestCase):
 			process.kill()
 			self.fail("The forked child process did not terminate")
 
-		self.assertIsInstance(queue.get(timeout = 10), RuntimeError)
+		self.assertEqual("RuntimeError", queue.get(timeout = 10))
+		self.assertEqual("setosa" if restartable else "RuntimeError", queue.get(timeout = 10))

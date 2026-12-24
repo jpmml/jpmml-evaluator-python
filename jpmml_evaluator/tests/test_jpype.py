@@ -36,7 +36,7 @@ class JPypeForkTest(TestCase):
 		JPypeBackend.destroyJVM()
 
 	def test_fork(self):
-		ForkTest().workflow("jpype")
+		ForkTest().workflow("jpype", restartable = False)
 
 class JPypeNonMainThreadTest(TestCase):
 

@@ -35,4 +35,4 @@ class PyJNIusForkTest(TestCase):
 		PyJNIusBackend.destroyJVM()
 
 	def test_fork(self):
-		ForkTest().workflow("pyjnius")
+		ForkTest().workflow("pyjnius", restartable = False)
