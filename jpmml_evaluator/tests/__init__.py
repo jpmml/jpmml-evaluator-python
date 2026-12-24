@@ -344,6 +344,20 @@ class EvaluatorTest(TestCase):
 
 		evaluator.suppressResultFields(None)
 
+		evaluator.suppressResultFields([targetField])
+
+		evaluator.close()
+
+		self.assertIsNone(evaluator.javaEvaluator)
+		self.assertFalse(hasattr(evaluator, "inputFields"))
+		self.assertFalse(hasattr(evaluator, "targetFields"))
+		self.assertFalse(hasattr(evaluator, "outputFields"))
+		self.assertFalse(hasattr(evaluator, "dropColumns"))
+
+		evaluator.close()
+
+		self.assertIsNone(evaluator.javaEvaluator)
+
 class ForkTest(TestCase):
 
 	def workflow(self, backend, restartable):

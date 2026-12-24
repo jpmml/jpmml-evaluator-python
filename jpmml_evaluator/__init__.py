@@ -262,6 +262,17 @@ class Evaluator(JavaObject):
 			if hasattr(self, "dropColumns"):
 				del self.dropColumns
 
+	def close(self):
+		self.javaEvaluator = None
+		if hasattr(self, "inputFields"):
+			del self.inputFields
+		if hasattr(self, "targetFields"):
+			del self.targetFields
+		if hasattr(self, "outputFields"):
+			del self.outputFields
+		if hasattr(self, "dropColumns"):
+			del self.dropColumns
+
 class BaseModelEvaluatorBuilder(JavaObject):
 
 	def __init__(self, backend, javaModelEvaluatorBuilder):
