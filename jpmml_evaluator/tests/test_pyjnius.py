@@ -1,6 +1,4 @@
-import os
-
-from unittest import skipUnless, TestCase
+from unittest import TestCase
 
 from jpmml_evaluator.pyjnius import PyJNIusBackend
 
@@ -28,7 +26,6 @@ class PyJNIusEvaluatorTest(TestCase):
 	def test_evaluator(self):
 		EvaluatorTest().workflow("pyjnius", lax = True)
 
-@skipUnless(hasattr(os, "fork"), "Requires os.fork()")
 class PyJNIusForkTest(TestCase):
 
 	def tearDown(self):

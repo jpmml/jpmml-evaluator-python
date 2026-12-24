@@ -6,11 +6,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy
 import pandas
 
-from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, PythonEvaluatorUtil
+from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, JNIBackend, PythonEvaluatorUtil
 
 _JVM_OPTIONS = ["-Xmx256M"]
 
@@ -351,26 +352,33 @@ class ForkTest(TestCase):
 		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
 		self.assertEqual("setosa", evaluator.evaluate(arguments)["Species"])
 
-		context = get_context("fork")
-		queue = context.Queue()
-
 		def evaluate(get_evaluator):
 			try:
 				return get_evaluator().evaluate(arguments)["Species"]
 			except Exception as e:
 				return type(e).__name__
 
-		def child():
-			queue.put(evaluate(lambda: evaluator))
-			queue.put(evaluate(lambda: make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)))
+		def child(put):
+			put(evaluate(lambda: evaluator))
+			put(evaluate(lambda: make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)))
 
-		process = context.Process(target = child)
-		process.start()
-		process.join(timeout = 60)
+		if isinstance(evaluator.backend, JNIBackend):
+			results = []
 
-		if process.is_alive():
-			process.kill()
-			self.fail("The forked child process did not terminate")
+			with patch("os.getpid", return_value = os.getpid() + 1):
+				child(results.append)
+		else:
+			context = get_context("fork")
+			queue = context.Queue()
 
-		self.assertEqual("RuntimeError", queue.get(timeout = 10))
-		self.assertEqual("setosa" if restartable else "RuntimeError", queue.get(timeout = 10))
+			process = context.Process(target = child, args = (queue.put,))
+			process.start()
+			process.join(timeout = 60)
+
+			if process.is_alive():
+				process.kill()
+				self.fail("The forked child process did not terminate")
+
+			results = [queue.get(timeout = 10), queue.get(timeout = 10)]
+
+		self.assertEqual(["RuntimeError", "setosa" if restartable else "RuntimeError"], results)

@@ -1,7 +1,5 @@
-import os
-
 from threading import Thread
-from unittest import skipUnless, TestCase
+from unittest import TestCase
 
 from jpmml_evaluator.jpype import JPypeBackend
 
@@ -29,7 +27,6 @@ class JPypeEvaluatorTest(TestCase):
 	def test_evaluator(self):
 		EvaluatorTest().workflow("jpype", lax = False)
 
-@skipUnless(hasattr(os, "fork"), "Requires os.fork()")
 class JPypeForkTest(TestCase):
 
 	def tearDown(self):
