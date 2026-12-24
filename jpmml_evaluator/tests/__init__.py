@@ -354,6 +354,18 @@ class EvaluatorTest(TestCase):
 		self.assertFalse(hasattr(evaluator, "outputFields"))
 		self.assertFalse(hasattr(evaluator, "dropColumns"))
 
+		with self.assertRaises(RuntimeError):
+			evaluator.verify()
+
+		with self.assertRaises(RuntimeError):
+			evaluator.getInputFields()
+
+		with self.assertRaises(RuntimeError):
+			evaluator.evaluate(arguments)
+
+		with self.assertRaises(RuntimeError):
+			evaluator.evaluateAll(arguments_df)
+
 		evaluator.close()
 
 		self.assertIsNone(evaluator.javaEvaluator)

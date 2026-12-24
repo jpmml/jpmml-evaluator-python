@@ -171,33 +171,39 @@ class Evaluator(JavaObject):
 		super(Evaluator, self).__init__(backend)
 		self.javaEvaluator = javaEvaluator
 
+	def _requireJavaEvaluator(self):
+		if self.javaEvaluator is None:
+			raise RuntimeError("The Evaluator object has been closed")
+		return self.javaEvaluator
+
 	def verify(self):
 		try:
-			self.javaEvaluator.verify()
+			self._requireJavaEvaluator().verify()
 		except Exception as e:
 			raise self.backend.toJavaError(e)
 		return self
 
 	def getInputFields(self):
 		if not hasattr(self, "inputFields"):
-			self.inputFields = _initModelFields(self.backend, self.javaEvaluator.getInputFields())
+			self.inputFields = _initModelFields(self.backend, self._requireJavaEvaluator().getInputFields())
 		return self.inputFields
 
 	def getTargetFields(self):
 		if not hasattr(self, "targetFields"):
-			self.targetFields = _initModelFields(self.backend, self.javaEvaluator.getTargetFields())
+			self.targetFields = _initModelFields(self.backend, self._requireJavaEvaluator().getTargetFields())
 		return self.targetFields
 
 	def getOutputFields(self):
 		if not hasattr(self, "outputFields"):
-			self.outputFields = _initModelFields(self.backend, self.javaEvaluator.getOutputFields())
+			self.outputFields = _initModelFields(self.backend, self._requireJavaEvaluator().getOutputFields())
 		return self.outputFields
 
 	def evaluate(self, arguments, nan_as_missing = True):
-		results = PythonEvaluatorUtil.evaluate(self.backend, self.javaEvaluator, arguments, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None)
+		results = PythonEvaluatorUtil.evaluate(self.backend, self._requireJavaEvaluator(), arguments, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None)
 		return results
 
 	def evaluateAll(self, arguments_df, nan_as_missing = True, error_col = "errors", parallelism = -1):
+		javaEvaluator = self._requireJavaEvaluator()
 		polars = sys.modules.get("polars")
 		if isinstance(arguments_df, DataFrame):
 			columns = arguments_df.columns.tolist()
@@ -218,7 +224,7 @@ class Evaluator(JavaObject):
 			"columns" : columns,
 			"data" : data
 		}
-		results_dict = PythonEvaluatorUtil.evaluateAll(self.backend, self.javaEvaluator, arguments_dict, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None, parallelism)
+		results_dict = PythonEvaluatorUtil.evaluateAll(self.backend, javaEvaluator, arguments_dict, nan_as_missing, self.dropColumns if hasattr(self, "dropColumns") else None, parallelism)
 		columns = results_dict["columns"]
 		data = results_dict["data"]
 		errors = results_dict["errors"]
