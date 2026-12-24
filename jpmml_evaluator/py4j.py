@@ -53,9 +53,7 @@ class Py4JBackend(JavaBackend):
 		cls.destroyGateway()
 
 	def _ensureJavaClass(self, className):
-		pid = os.getpid()
-		if self.gatewayClientPid != pid:
-			raise RuntimeError("The forked child process {1} cannot use a JVM that was started in the parent process {0}. Start the JVM after forking, or use the 'spawn' multiprocessing start method".format(self.gatewayClientPid, pid))
+		self._checkPid(self.gatewayClientPid)
 		return super(Py4JBackend, self)._ensureJavaClass(className)
 
 	def _loadJavaClass(self, className):

@@ -66,6 +66,11 @@ class JavaBackend(ABC):
 	def destroyJVM(cls):
 		raise NotImplementedError()
 
+	def _checkPid(self, pid):
+		childPid = os.getpid()
+		if pid != childPid:
+			raise RuntimeError("The forked child process {1} cannot use a JVM that was started in the parent process {0}. Start the JVM after forking, or use the 'spawn' multiprocessing start method".format(pid, childPid))
+
 	def _ensureJavaClass(self, className):
 		try:
 			return self.javaClasses_[className]
@@ -102,12 +107,10 @@ class JNIBackend(JavaBackend):
 		super(JNIBackend, self).__init__()
 
 	def _ensureJavaClass(self, className):
-		pid = os.getpid()
 		if JNIBackend._jvmPid is None:
-			JNIBackend._jvmPid = pid
+			JNIBackend._jvmPid = os.getpid()
 		else:
-			if JNIBackend._jvmPid != pid:
-				raise RuntimeError("The forked child process {1} cannot use a JVM that was started in the parent process {0}. Start the JVM after forking, or use the 'spawn' multiprocessing start method".format(JNIBackend._jvmPid, pid))
+			self._checkPid(JNIBackend._jvmPid)
 		return super(JNIBackend, self)._ensureJavaClass(className)
 
 class JavaObject(object):
