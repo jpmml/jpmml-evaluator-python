@@ -151,8 +151,6 @@ class EvaluatorTest(TestCase):
 		self.assertEqual(errorMessage, errors.to_list()[13])
 
 	def workflow(self, backend, lax):
-		import polars
-
 		if isinstance(backend, str):
 			backend = make_backend(backend)
 
@@ -235,8 +233,35 @@ class EvaluatorTest(TestCase):
 		self.assertTrue(numpy.isnan(nanResults_dict["data"][0][1]))
 		self.assertEqual(None, nanResults_dict["data"][0][2])
 
-		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) \
-			.verify()
+		with make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) as evaluator:
+			self.checkEvaluator(evaluator)
+
+		self.assertIsNone(evaluator.javaEvaluator)
+		self.assertFalse(hasattr(evaluator, "inputFields"))
+		self.assertFalse(hasattr(evaluator, "targetFields"))
+		self.assertFalse(hasattr(evaluator, "outputFields"))
+		self.assertFalse(hasattr(evaluator, "dropColumns"))
+
+		with self.assertRaises(RuntimeError):
+			evaluator.verify()
+
+		with self.assertRaises(RuntimeError):
+			evaluator.getInputFields()
+
+		with self.assertRaises(RuntimeError):
+			evaluator.evaluate({})
+
+		with self.assertRaises(RuntimeError):
+			evaluator.evaluateAll(pandas.DataFrame())
+
+		evaluator.close()
+
+		self.assertIsNone(evaluator.javaEvaluator)
+
+	def checkEvaluator(self, evaluator):
+		import polars
+
+		evaluator.verify()
 
 		self.assertEqual(2, len(evaluator.getInputFields()))
 		self.assertEqual(1, len(evaluator.getTargetFields()))
@@ -345,30 +370,6 @@ class EvaluatorTest(TestCase):
 		evaluator.suppressResultFields(None)
 
 		evaluator.suppressResultFields([targetField])
-
-		evaluator.close()
-
-		self.assertIsNone(evaluator.javaEvaluator)
-		self.assertFalse(hasattr(evaluator, "inputFields"))
-		self.assertFalse(hasattr(evaluator, "targetFields"))
-		self.assertFalse(hasattr(evaluator, "outputFields"))
-		self.assertFalse(hasattr(evaluator, "dropColumns"))
-
-		with self.assertRaises(RuntimeError):
-			evaluator.verify()
-
-		with self.assertRaises(RuntimeError):
-			evaluator.getInputFields()
-
-		with self.assertRaises(RuntimeError):
-			evaluator.evaluate(arguments)
-
-		with self.assertRaises(RuntimeError):
-			evaluator.evaluateAll(arguments_df)
-
-		evaluator.close()
-
-		self.assertIsNone(evaluator.javaEvaluator)
 
 class ForkTest(TestCase):
 
