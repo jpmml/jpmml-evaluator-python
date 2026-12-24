@@ -1,8 +1,6 @@
-import importlib
 import threading
 
 import jpype
-import jpype.imports
 
 from jpmml_evaluator import _classpath, JavaError, JNIBackend, PythonEvaluatorUtil
 
@@ -11,6 +9,7 @@ class JPypeBackend(JNIBackend):
 	def __init__(self):
 		super(JPypeBackend, self).__init__()
 		JPypeBackend.ensureJVM()
+		self.classLoader = jpype.JClass("java.lang.ClassLoader").getSystemClassLoader()
 		self._ensureJavaClass(PythonEvaluatorUtil.JAVA_CLASS_NAME)
 
 	@classmethod
@@ -30,7 +29,7 @@ class JPypeBackend(JNIBackend):
 		jpype.shutdownJVM()
 
 	def _loadJavaClass(self, className):
-		return importlib.import_module(className)
+		return jpype.JClass(className, loader = self.classLoader)
 
 	def forName(self, className):
 		javaClass = self._ensureJavaClass(className)
