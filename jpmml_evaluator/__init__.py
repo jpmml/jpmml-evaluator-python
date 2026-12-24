@@ -336,9 +336,9 @@ class LoadingModelEvaluatorBuilder(BaseModelEvaluatorBuilder):
 			path = os.fspath(path)
 		if path:
 			javaFile = self.backend.newObject("java.io.File", path)
-			javaTranspiler = self.backend.newObject("org.jpmml.transpiler.FileTranspiler", None, javaFile)
+			javaTranspiler = self.backend.newObject("org.jpmml.evaluator.python.PythonFileTranspiler", None, javaFile)
 		else:
-			javaTranspiler = self.backend.newObject("org.jpmml.transpiler.InMemoryTranspiler", None)
+			javaTranspiler = self.backend.newObject("org.jpmml.evaluator.python.PythonInMemoryTranspiler", None)
 		javaTranspilerTransformer = self.backend.newObject("org.jpmml.transpiler.TranspilerTransformer", javaTranspiler)
 		return self.transform(javaTranspilerTransformer)
 
