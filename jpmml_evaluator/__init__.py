@@ -174,7 +174,7 @@ class Evaluator(JavaObject):
 		self.javaEvaluator = javaEvaluator
 
 	def _requireJavaEvaluator(self):
-		if self.javaEvaluator is None:
+		if self.isClosed():
 			raise RuntimeError("The Evaluator object has been closed")
 		return self.javaEvaluator
 
@@ -272,6 +272,9 @@ class Evaluator(JavaObject):
 		else:
 			if hasattr(self, "dropColumns"):
 				del self.dropColumns
+
+	def isClosed(self):
+		return self.javaEvaluator is None
 
 	def close(self):
 		self.javaEvaluator = None

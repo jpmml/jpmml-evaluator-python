@@ -217,6 +217,8 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 		self.assertEqual(None, nanResults_dict["data"][0][2])
 
 		with make_evaluator(self.PMML_PATH, backend = backend, lax = lax, reporting = True, transpile = True) as evaluator:
+			self.assertFalse(evaluator.isClosed())
+
 			self.checkEvaluator(evaluator)
 
 			unloadedClassCountBeforeClose = self.getUnloadedClassCount(backend)
@@ -225,7 +227,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 		self.assertTrue(unloadedClassCountAfterClose > unloadedClassCountBeforeClose)
 
-		self.assertIsNone(evaluator.javaEvaluator)
+		self.assertTrue(evaluator.isClosed())
 		self.assertFalse(hasattr(evaluator, "inputFields"))
 		self.assertFalse(hasattr(evaluator, "targetFields"))
 		self.assertFalse(hasattr(evaluator, "outputFields"))
@@ -245,7 +247,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 		evaluator.close()
 
-		self.assertIsNone(evaluator.javaEvaluator)
+		self.assertTrue(evaluator.isClosed())
 
 	def classLoadingWorkflow(self, backend):
 		backend = _ensureBackend(backend)
