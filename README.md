@@ -125,9 +125,11 @@ evaluator = make_evaluator("DecisionTreeIris.pmml") \
 	.verify()
 ```
 
-Printing model schema:
+Printing model summary and schema:
 
 ```python
+print("Summary: " + evaluator.getSummary())
+
 inputFields = evaluator.getInputFields()
 print("Input fields: " + str([inputField.getName() for inputField in inputFields]))
 
@@ -193,6 +195,92 @@ arguments_df = polars.read_csv("Iris.csv")
 results_df = evaluator.evaluateAll(arguments_df)
 print(results_df)
 ```
+
+Closing the model evaluator (to release all its references to Java objects, making them available for Java-side garbage collection and eventually class unloading):
+
+```python
+evaluator.close()
+```
+
+A closed model evaluator cannot be used or reopened.
+
+Prefer managing the model evaluator using the `with` statement, which closes it automatically both on normal and exceptional exit from the block:
+
+```python
+with make_evaluator("DecisionTreeIris.pmml") as evaluator:
+	evaluator.verify()
+
+	results_df = evaluator.evaluateAll(arguments_df)
+	print(results_df)
+```
+
+### Transpilation ###
+
+This package includes the [JPMML-Transpiler](https://github.com/jpmml/jpmml-transpiler) library, which can translate and compile PMML XML documents into Java source- and bytecode.
+
+Transpiled models are faster to evaluate than interpreted models.
+For tree ensemble models (such as XGBoost and LightGBM) the speed-up is several-fold, reaching and even surpassing native ML framework performance.
+
+Enable transpilation by setting the `transpile` parameter.
+A truthy parameter value performs the job in memory, whereas a path-like parameter value additionally materializes the interim Java source and bytecode files as a Java ARchive (JAR) file in the specified location:
+
+```python
+evaluator = make_evaluator("DecisionTreeIris.pmml", transpile = "/path/to/DecisionTreeIris.jar")
+```
+
+Transpiled models are loaded by custom Java class loaders, which avoids Java class naming conflicts (eg. the same PMML XML document transpiled many times), and makes dynamic and fine-grained unloading possible.
+The latter is critical for hot-swapping models in long-running applications.
+
+### Multi-processing ###
+
+A JVM does not survive the forking of a Python process (eg. the `fork` start method of the `multiprocessing` module).
+Therefore, it is **not** possible to create a model evaluator centrally in the parent process, and then pass it down to child processes.
+
+Instead, create model evaluators in child processes, while ensuring that each child process starts and uses its own JVM for that.
+
+The `spawn` and `forkserver` start methods work with any Java backend.
+The `fork` start method works with any Java backend provided that the parent process has not started a JVM itself; otherwise, it only works with the Py4J backend.
+
+An example:
+
+```python
+from multiprocessing import get_context
+
+def evaluate(arguments):
+	from jpmml_evaluator import make_evaluator
+
+	with make_evaluator("DecisionTreeIris.pmml") as evaluator:
+		return evaluator.evaluate(arguments)
+
+if __name__ == "__main__":
+	context = get_context("spawn")
+	with context.Pool(4) as pool:
+		results = pool.map(evaluate, [{"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}])
+		print(results)
+```
+
+### Multi-threading ###
+
+All three backends are thread-safe.
+The JVM is started exactly once, even if many threads attempt to do it concurrently.
+
+Model evaluators are also thread-safe.
+
+However, the parallel evaluation of datasets should still be left to the Java realm (not Python).
+Use the `parallelism` parameter of the `Evaluator.evaluateAll()` method to control the number of Java worker threads:
+
+```python
+# Use as many worker threads as there are processors (default)
+results_df = evaluator.evaluateAll(arguments_df, parallelism = -1)
+
+# Use at most four worker threads
+results_df = evaluator.evaluateAll(arguments_df, parallelism = 4)
+
+# Evaluate sequentially in the calling thread
+results_df = evaluator.evaluateAll(arguments_df, parallelism = 1)
+```
+
+The Python global interpreter lock (GIL) is released for the duration of the Java method invocation, letting other Python threads run in the meantime.
 
 ## Benchmarking ##
 
