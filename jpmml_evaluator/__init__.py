@@ -181,6 +181,9 @@ class Evaluator(JavaObject):
 	def _invokeJavaEvaluator(self, methodName, *args):
 		return self.backend.staticInvoke(Evaluator.JAVA_INVOKER_CLASS_NAME, methodName, self._requireJavaEvaluator(), *args)
 
+	def getSummary(self):
+		return str(self._invokeJavaEvaluator("getSummary"))
+
 	def verify(self):
 		try:
 			self._invokeJavaEvaluator("verify")

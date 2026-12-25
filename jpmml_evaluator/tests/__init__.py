@@ -89,6 +89,7 @@ class EvaluatorBuilderTest(DecisionTreeIris, TestCase):
 		evaluator = make_evaluator(resource, backend = backend)
 
 		self.assertIsInstance(evaluator, Evaluator)
+		self.assertEqual("Tree model", evaluator.getSummary())
 
 		resource_path = Path(resource)
 
@@ -283,6 +284,8 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 	def checkEvaluator(self, evaluator):
 		import polars
+
+		self.assertEqual("Java", evaluator.getSummary())
 
 		evaluator.verify()
 

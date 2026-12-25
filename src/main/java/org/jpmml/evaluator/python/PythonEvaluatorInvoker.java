@@ -31,6 +31,11 @@ public class PythonEvaluatorInvoker extends PythonJavaObjectInvoker {
 	}
 
 	static
+	public String getSummary(Evaluator evaluator){
+		return evaluator.getSummary();
+	}
+
+	static
 	public Evaluator verify(Evaluator evaluator){
 		return evaluator.verify();
 	}
