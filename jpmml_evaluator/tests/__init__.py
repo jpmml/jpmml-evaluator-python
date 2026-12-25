@@ -97,66 +97,6 @@ class EvaluatorBuilderTest(TestCase):
 
 class EvaluatorTest(TestCase):
 
-	def checkIndex(self, arguments_df, results):
-		import polars
-
-		if isinstance(results, (pandas.DataFrame, pandas.Series)):
-			self.assertEqual(arguments_df.index.tolist(), results.index.tolist())
-			self.assertIsNot(arguments_df.index, results.index)
-		elif isinstance(results, (polars.DataFrame, polars.Series)):
-			pass
-		else:
-			raise TypeError()
-
-	def checkEvaluateAll(self, evaluator, arguments_df, error_arguments_df):
-		expected_results_df = pandas.read_csv(_resource("DecisionTreeIris.csv"), sep = ",")
-
-		targetFieldName = evaluator.getTargetFields()[0].getName()
-		probabilityOutputFieldNames = [probabilityOutputField.getName() for probabilityOutputField in evaluator.getOutputFields()[0:3]]
-
-		errorMessage = "org.jpmml.evaluator.ValueCheckException: Field \"Petal.Length\" cannot accept invalid value \"error\""
-
-		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None, parallelism = 3)
-
-		self.assertIsInstance(results_df, type(arguments_df))
-		self.assertEqual((150, 4), results_df.shape)
-		self.checkIndex(arguments_df, results_df)
-
-		self.assertEqual(expected_results_df.columns.tolist(), list(results_df.columns))
-		self.assertEqual(expected_results_df[targetFieldName].to_list(), results_df[targetFieldName].to_list())
-		self.assertTrue(numpy.allclose(expected_results_df[probabilityOutputFieldNames].to_numpy(), results_df[probabilityOutputFieldNames].to_numpy(), rtol = 1e-13, atol = 1e-13))
-
-		self.assertIsNone(errors)
-
-		results_df = evaluator.evaluateAll(error_arguments_df)
-
-		self.assertIsInstance(results_df, type(arguments_df))
-		self.assertEqual((150, 5), results_df.shape)
-		self.checkIndex(error_arguments_df, results_df)
-
-		self.assertEqual(1, sum(value is not None for value in results_df["errors"].to_list()))
-		self.assertIsNone(results_df["Species"].to_list()[13])
-		self.assertEqual(errorMessage, results_df["errors"].to_list()[13])
-
-		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
-
-		self.assertEqual((150, 4), results_df.shape)
-		self.checkIndex(error_arguments_df, results_df)
-
-		self.assertIsNone(results_df["Species"].to_list()[13])
-
-		self.assertEqual((150,), errors.shape)
-		self.checkIndex(error_arguments_df, errors)
-
-		self.assertEqual(1, sum(value is not None for value in errors.to_list()))
-		self.assertEqual(errorMessage, errors.to_list()[13])
-
-	def getUnloadedClassCount(self, backend):
-		gc.collect()
-		backend.staticInvoke("java.lang.System", "gc")
-		classLoadingMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getClassLoadingMXBean")
-		return classLoadingMXBean.getUnloadedClassCount()
-
 	def workflow(self, backend, lax):
 		if isinstance(backend, str):
 			backend = make_backend(backend)
@@ -271,6 +211,39 @@ class EvaluatorTest(TestCase):
 
 		self.assertIsNone(evaluator.javaEvaluator)
 
+	def classLoadingWorkflow(self, backend):
+		if isinstance(backend, str):
+			backend = make_backend(backend)
+
+		with open(_resource("DecisionTreeIris.pmml"), "rb") as file:
+			pmml = file.read()
+
+		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+
+		with TemporaryDirectory() as tmp_dir:
+			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+
+			with make_evaluator(pmml, backend = backend, reporting = True, transpile = True) as parent:
+				self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+
+				with make_evaluator(pmml.replace(b"setosa", b"Setosa"), backend = backend, transpile = transpile_path) as child:
+					self.assertEqual("Setosa", child.evaluate(arguments)["Species"])
+					self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+
+					unloadedClassCountBeforeChildClose = self.getUnloadedClassCount(backend)
+
+				unloadedClassCountAfterChildClose = self.getUnloadedClassCount(backend)
+
+				self.assertTrue(unloadedClassCountAfterChildClose > unloadedClassCountBeforeChildClose)
+
+				self.checkEvaluator(parent)
+
+				unloadedClassCountBeforeParentClose = self.getUnloadedClassCount(backend)
+
+			unloadedClassCountAfterParentClose = self.getUnloadedClassCount(backend)
+
+			self.assertTrue(unloadedClassCountAfterParentClose > unloadedClassCountBeforeParentClose)
+
 	def checkEvaluator(self, evaluator):
 		import polars
 
@@ -384,38 +357,65 @@ class EvaluatorTest(TestCase):
 
 		evaluator.suppressResultFields([targetField])
 
-	def classLoadingWorkflow(self, backend):
-		if isinstance(backend, str):
-			backend = make_backend(backend)
+	def checkEvaluateAll(self, evaluator, arguments_df, error_arguments_df):
+		expected_results_df = pandas.read_csv(_resource("DecisionTreeIris.csv"), sep = ",")
 
-		with open(_resource("DecisionTreeIris.pmml"), "rb") as file:
-			pmml = file.read()
+		targetFieldName = evaluator.getTargetFields()[0].getName()
+		probabilityOutputFieldNames = [probabilityOutputField.getName() for probabilityOutputField in evaluator.getOutputFields()[0:3]]
 
-		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+		errorMessage = "org.jpmml.evaluator.ValueCheckException: Field \"Petal.Length\" cannot accept invalid value \"error\""
 
-		with TemporaryDirectory() as tmp_dir:
-			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None, parallelism = 3)
 
-			with make_evaluator(pmml, backend = backend, reporting = True, transpile = True) as parent:
-				self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+		self.assertIsInstance(results_df, type(arguments_df))
+		self.assertEqual((150, 4), results_df.shape)
+		self.checkIndex(arguments_df, results_df)
 
-				with make_evaluator(pmml.replace(b"setosa", b"Setosa"), backend = backend, transpile = transpile_path) as child:
-					self.assertEqual("Setosa", child.evaluate(arguments)["Species"])
-					self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+		self.assertEqual(expected_results_df.columns.tolist(), list(results_df.columns))
+		self.assertEqual(expected_results_df[targetFieldName].to_list(), results_df[targetFieldName].to_list())
+		self.assertTrue(numpy.allclose(expected_results_df[probabilityOutputFieldNames].to_numpy(), results_df[probabilityOutputFieldNames].to_numpy(), rtol = 1e-13, atol = 1e-13))
 
-					unloadedClassCountBeforeChildClose = self.getUnloadedClassCount(backend)
+		self.assertIsNone(errors)
 
-				unloadedClassCountAfterChildClose = self.getUnloadedClassCount(backend)
+		results_df = evaluator.evaluateAll(error_arguments_df)
 
-				self.assertTrue(unloadedClassCountAfterChildClose > unloadedClassCountBeforeChildClose)
+		self.assertIsInstance(results_df, type(arguments_df))
+		self.assertEqual((150, 5), results_df.shape)
+		self.checkIndex(error_arguments_df, results_df)
 
-				self.checkEvaluator(parent)
+		self.assertEqual(1, sum(value is not None for value in results_df["errors"].to_list()))
+		self.assertIsNone(results_df["Species"].to_list()[13])
+		self.assertEqual(errorMessage, results_df["errors"].to_list()[13])
 
-				unloadedClassCountBeforeParentClose = self.getUnloadedClassCount(backend)
+		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
 
-			unloadedClassCountAfterParentClose = self.getUnloadedClassCount(backend)
+		self.assertEqual((150, 4), results_df.shape)
+		self.checkIndex(error_arguments_df, results_df)
 
-			self.assertTrue(unloadedClassCountAfterParentClose > unloadedClassCountBeforeParentClose)
+		self.assertIsNone(results_df["Species"].to_list()[13])
+
+		self.assertEqual((150,), errors.shape)
+		self.checkIndex(error_arguments_df, errors)
+
+		self.assertEqual(1, sum(value is not None for value in errors.to_list()))
+		self.assertEqual(errorMessage, errors.to_list()[13])
+
+	def checkIndex(self, arguments_df, results):
+		import polars
+
+		if isinstance(results, (pandas.DataFrame, pandas.Series)):
+			self.assertEqual(arguments_df.index.tolist(), results.index.tolist())
+			self.assertIsNot(arguments_df.index, results.index)
+		elif isinstance(results, (polars.DataFrame, polars.Series)):
+			pass
+		else:
+			raise TypeError()
+
+	def getUnloadedClassCount(self, backend):
+		gc.collect()
+		backend.staticInvoke("java.lang.System", "gc")
+		classLoadingMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getClassLoadingMXBean")
+		return classLoadingMXBean.getUnloadedClassCount()
 
 class ForkTest(TestCase):
 
