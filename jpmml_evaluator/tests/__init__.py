@@ -1,6 +1,7 @@
 import gc
 import os
 
+from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -16,36 +17,72 @@ from jpmml_evaluator import make_backend, make_evaluator, Evaluator, JavaError, 
 
 _JVM_OPTIONS = ["-Xmx256M"]
 
-def _resource(name):
-	return os.path.join(os.path.dirname(__file__), "resources", name)
+def _ensureBackend(backend):
+	if isinstance(backend, str):
+		backend = make_backend(backend)
+	return backend
 
-class ConcurrencyTest(TestCase):
+DataRecord = namedtuple("DataRecord", ["arguments", "label", "prediction"])
+
+class ResourceMixin:
+
+	@staticmethod
+	def resourcePath(name):
+		return os.path.join(os.path.dirname(__file__), "resources", name)
+
+	@staticmethod
+	def pmmlPath(algorithm, dataset):
+		return ResourceMixin.resourcePath(algorithm + dataset + ".pmml")
+
+	@staticmethod
+	def csvInputPath(dataset):
+		return ResourceMixin.resourcePath(dataset + ".csv")
+
+	@staticmethod
+	def csvOutputPath(algorithm, dataset):
+		return ResourceMixin.resourcePath(algorithm + dataset + ".csv")
+
+class DecisionTreeIris(ResourceMixin):
+
+	ALGORITHM = "DecisionTree"
+
+	DATASET = "Iris"
+
+	PMML_PATH = ResourceMixin.pmmlPath(ALGORITHM, DATASET)
+
+	CSV_INPUT_PATH = ResourceMixin.csvInputPath(DATASET)
+
+	CSV_OUTPUT_PATH = ResourceMixin.csvOutputPath(ALGORITHM, DATASET)
+
+	TARGET_NAME = "Species"
+
+	DATA_RECORD = DataRecord(arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}, label = "setosa", prediction = "setosa")
+
+class ConcurrencyTest(DecisionTreeIris, TestCase):
 
 	def workflow(self, backend, n = 16):
 		barrier = Barrier(n)
 
 		def evaluate():
 			barrier.wait()
-			evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
-			results = evaluator.evaluate({"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2})
-			return (evaluator.backend, results["Species"])
+			evaluator = make_evaluator(self.PMML_PATH, backend = backend)
+			results = evaluator.evaluate(self.DATA_RECORD.arguments)
+			return (evaluator.backend, results[self.TARGET_NAME])
 
 		with ThreadPoolExecutor(max_workers = n) as executor:
 			futures = [executor.submit(evaluate) for i in range(n)]
 			backends, species = zip(*[future.result() for future in futures])
 
-		self.assertEqual(("setosa", ) * n, species)
+		self.assertEqual((self.DATA_RECORD.prediction, ) * n, species)
 
 		return backends
 
-class EvaluatorBuilderTest(TestCase):
+class EvaluatorBuilderTest(DecisionTreeIris, TestCase):
 
 	def workflow(self, backend):
+		backend = _ensureBackend(backend)
 
-		if isinstance(backend, str):
-			backend = make_backend(backend)
-
-		resource = _resource("DecisionTreeIris.pmml")
+		resource = self.PMML_PATH
 
 		self.assertIsInstance(resource, str)
 
@@ -71,7 +108,7 @@ class EvaluatorBuilderTest(TestCase):
 		self.assertIsInstance(evaluator, Evaluator)
 
 		with self.assertRaises(JavaError):
-			make_evaluator(Path(_resource("Missing.pmml")), backend = backend)
+			make_evaluator(Path(self.resourcePath("Missing.pmml")), backend = backend)
 
 		with self.assertRaises(JavaError):
 			make_evaluator(bytes("<X-Test/>", "utf-8"), backend = backend)
@@ -86,7 +123,7 @@ class EvaluatorBuilderTest(TestCase):
 		self.assertIsInstance(evaluator, Evaluator)
 
 		with TemporaryDirectory() as tmp_dir:
-			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+			transpile_path = Path(tmp_dir) / (self.ALGORITHM + self.DATASET + ".jar")
 
 			self.assertFalse(transpile_path.exists())
 
@@ -95,11 +132,10 @@ class EvaluatorBuilderTest(TestCase):
 			self.assertIsInstance(evaluator, Evaluator)
 			self.assertTrue(transpile_path.is_file())
 
-class EvaluatorTest(TestCase):
+class EvaluatorTest(DecisionTreeIris, TestCase):
 
 	def workflow(self, backend, lax):
-		if isinstance(backend, str):
-			backend = make_backend(backend)
+		backend = _ensureBackend(backend)
 
 		runtimeMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getRuntimeMXBean")
 
@@ -180,7 +216,7 @@ class EvaluatorTest(TestCase):
 		self.assertTrue(numpy.isnan(nanResults_dict["data"][0][1]))
 		self.assertEqual(None, nanResults_dict["data"][0][2])
 
-		with make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend, lax = lax, reporting = True, transpile = True) as evaluator:
+		with make_evaluator(self.PMML_PATH, backend = backend, lax = lax, reporting = True, transpile = True) as evaluator:
 			self.checkEvaluator(evaluator)
 
 			unloadedClassCountBeforeClose = self.getUnloadedClassCount(backend)
@@ -212,23 +248,22 @@ class EvaluatorTest(TestCase):
 		self.assertIsNone(evaluator.javaEvaluator)
 
 	def classLoadingWorkflow(self, backend):
-		if isinstance(backend, str):
-			backend = make_backend(backend)
+		backend = _ensureBackend(backend)
 
-		with open(_resource("DecisionTreeIris.pmml"), "rb") as file:
+		with open(self.PMML_PATH, "rb") as file:
 			pmml = file.read()
 
-		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+		arguments = self.DATA_RECORD.arguments
 
 		with TemporaryDirectory() as tmp_dir:
-			transpile_path = Path(tmp_dir) / "DecisionTreeIris.jar"
+			transpile_path = Path(tmp_dir) / (self.ALGORITHM + self.DATASET + ".jar")
 
 			with make_evaluator(pmml, backend = backend, reporting = True, transpile = True) as parent:
-				self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+				self.assertEqual(self.DATA_RECORD.prediction, parent.evaluate(arguments)[self.TARGET_NAME])
 
 				with make_evaluator(pmml.replace(b"setosa", b"Setosa"), backend = backend, transpile = transpile_path) as child:
-					self.assertEqual("Setosa", child.evaluate(arguments)["Species"])
-					self.assertEqual("setosa", parent.evaluate(arguments)["Species"])
+					self.assertEqual("Setosa", child.evaluate(arguments)[self.TARGET_NAME])
+					self.assertEqual(self.DATA_RECORD.prediction, parent.evaluate(arguments)[self.TARGET_NAME])
 
 					unloadedClassCountBeforeChildClose = self.getUnloadedClassCount(backend)
 
@@ -258,7 +293,7 @@ class EvaluatorTest(TestCase):
 		probabilityOutputFields = evaluator.getOutputFields()[0:3]
 		reportOutputField = evaluator.getOutputFields()[-1]
 
-		self.assertEqual("Species", targetField.getName())
+		self.assertEqual(self.TARGET_NAME, targetField.getName())
 		self.assertEqual("string", targetField.getDataType())
 		self.assertEqual("categorical", targetField.getOpType())
 
@@ -286,12 +321,7 @@ class EvaluatorTest(TestCase):
 			self.assertTrue(je.isInstance("org.jpmml.model.PMMLException"))
 			self.assertTrue(je.isInstance("java.lang.RuntimeException"))
 
-		arguments = {
-			"Sepal.Length" : 5.1,
-			"Sepal.Width" : 3.5,
-			"Petal.Length" : 1.4,
-			"Petal.Width" : 0.2
-		}
+		arguments = self.DATA_RECORD.arguments
 		print(arguments)
 
 		results = evaluator.evaluate(arguments)
@@ -299,7 +329,7 @@ class EvaluatorTest(TestCase):
 
 		self.assertEqual(5, len(results))
 
-		self.assertEqual("setosa", results["Species"])
+		self.assertEqual(self.DATA_RECORD.prediction, results[self.TARGET_NAME])
 		self.assertEqual(1.0, results["probability(setosa)"])
 		self.assertEqual(0.0, results["probability(versicolor)"])
 		self.assertEqual(0.0, results["probability(virginica)"])
@@ -315,7 +345,7 @@ class EvaluatorTest(TestCase):
 		evaluator.suppressResultFields([])
 		self.assertFalse(hasattr(evaluator, "dropColumns"))
 
-		arguments_df = pandas.read_csv(_resource("Iris.csv"), sep = ",")
+		arguments_df = pandas.read_csv(self.CSV_INPUT_PATH, sep = ",")
 		print(arguments_df.head(5))
 
 		results_df = evaluator.evaluateAll(arguments_df, parallelism = 1)
@@ -341,11 +371,11 @@ class EvaluatorTest(TestCase):
 		nan_results_df = evaluator.evaluateAll(missing_arguments_df, nan_as_missing = False)
 
 		self.assertEqual(results_df.columns.tolist(), nan_results_df.columns.tolist())
-		self.assertEqual(results_df["Species"].to_list(), nan_results_df["Species"].to_list())
+		self.assertEqual(results_df[self.TARGET_NAME].to_list(), nan_results_df[self.TARGET_NAME].to_list())
 		if "errors" in results_df.columns:
 			self.assertEqual(results_df["errors"].to_list(), nan_results_df["errors"].to_list())
 
-		arguments_df = polars.read_csv(_resource("Iris.csv"), separator = ",")
+		arguments_df = polars.read_csv(self.CSV_INPUT_PATH, separator = ",")
 
 		error_arguments_df = arguments_df.cast(polars.String)
 		for column in error_arguments_df.columns:
@@ -358,7 +388,7 @@ class EvaluatorTest(TestCase):
 		evaluator.suppressResultFields([targetField])
 
 	def checkEvaluateAll(self, evaluator, arguments_df, error_arguments_df):
-		expected_results_df = pandas.read_csv(_resource("DecisionTreeIris.csv"), sep = ",")
+		expected_results_df = pandas.read_csv(self.CSV_OUTPUT_PATH, sep = ",")
 
 		targetFieldName = evaluator.getTargetFields()[0].getName()
 		probabilityOutputFieldNames = [probabilityOutputField.getName() for probabilityOutputField in evaluator.getOutputFields()[0:3]]
@@ -384,7 +414,7 @@ class EvaluatorTest(TestCase):
 		self.checkIndex(error_arguments_df, results_df)
 
 		self.assertEqual(1, sum(value is not None for value in results_df["errors"].to_list()))
-		self.assertIsNone(results_df["Species"].to_list()[13])
+		self.assertIsNone(results_df[self.TARGET_NAME].to_list()[13])
 		self.assertEqual(errorMessage, results_df["errors"].to_list()[13])
 
 		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
@@ -392,7 +422,7 @@ class EvaluatorTest(TestCase):
 		self.assertEqual((150, 4), results_df.shape)
 		self.checkIndex(error_arguments_df, results_df)
 
-		self.assertIsNone(results_df["Species"].to_list()[13])
+		self.assertIsNone(results_df[self.TARGET_NAME].to_list()[13])
 
 		self.assertEqual((150,), errors.shape)
 		self.checkIndex(error_arguments_df, errors)
@@ -417,23 +447,23 @@ class EvaluatorTest(TestCase):
 		classLoadingMXBean = backend.staticInvoke("java.lang.management.ManagementFactory", "getClassLoadingMXBean")
 		return classLoadingMXBean.getUnloadedClassCount()
 
-class ForkTest(TestCase):
+class ForkTest(DecisionTreeIris, TestCase):
 
 	def workflow(self, backend, restartable):
-		arguments = {"Sepal.Length" : 5.1, "Sepal.Width" : 3.5, "Petal.Length" : 1.4, "Petal.Width" : 0.2}
+		arguments = self.DATA_RECORD.arguments
 
-		evaluator = make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)
-		self.assertEqual("setosa", evaluator.evaluate(arguments)["Species"])
+		evaluator = make_evaluator(self.PMML_PATH, backend = backend)
+		self.assertEqual(self.DATA_RECORD.prediction, evaluator.evaluate(arguments)[self.TARGET_NAME])
 
 		def evaluate(get_evaluator):
 			try:
-				return get_evaluator().evaluate(arguments)["Species"]
+				return get_evaluator().evaluate(arguments)[self.TARGET_NAME]
 			except Exception as e:
 				return type(e).__name__
 
 		def child(put):
 			put(evaluate(lambda: evaluator))
-			put(evaluate(lambda: make_evaluator(_resource("DecisionTreeIris.pmml"), backend = backend)))
+			put(evaluate(lambda: make_evaluator(self.PMML_PATH, backend = backend)))
 
 		if isinstance(evaluator.backend, JNIBackend):
 			results = []
@@ -454,4 +484,4 @@ class ForkTest(TestCase):
 
 			results = [queue.get(timeout = 10), queue.get(timeout = 10)]
 
-		self.assertEqual(["RuntimeError", "setosa" if restartable else "RuntimeError"], results)
+		self.assertEqual(["RuntimeError", self.DATA_RECORD.prediction if restartable else "RuntimeError"], results)
