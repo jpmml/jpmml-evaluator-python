@@ -313,6 +313,9 @@ class ModelEvaluatorBuilder(JavaObject):
 		self._invokeJavaModelEvaluatorBuilder("setValueFactoryFactory", javaValueFactoryFactory)
 		return self
 
+	def getCheckSchema(self):
+		return bool(self._invokeJavaModelEvaluatorBuilder("getCheckSchema"))
+
 	def setCheckSchema(self, checkSchema = True):
 		self._invokeJavaModelEvaluatorBuilder("setCheckSchema", checkSchema)
 		return self
@@ -333,9 +336,15 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 		self.javaModelEvaluatorBuilder = backend.newObject("org.jpmml.evaluator.LoadingModelEvaluatorBuilder")
 		self.setCheckSchema(not lax)
 
+	def getLocatable(self):
+		return bool(self._invokeJavaModelEvaluatorBuilder("getLocatable"))
+
 	def setLocatable(self, locatable = False):
 		self._invokeJavaModelEvaluatorBuilder("setLocatable", locatable)
 		return self
+
+	def getMutable(self):
+		return bool(self._invokeJavaModelEvaluatorBuilder("getMutable"))
 
 	def setMutable(self, mutable = False):
 		self._invokeJavaModelEvaluatorBuilder("setMutable", mutable)

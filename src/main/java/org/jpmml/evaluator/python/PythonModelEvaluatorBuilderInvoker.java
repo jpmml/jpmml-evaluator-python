@@ -33,6 +33,11 @@ public class PythonModelEvaluatorBuilderInvoker extends PythonJavaObjectInvoker 
 	}
 
 	static
+	public boolean getCheckSchema(ModelEvaluatorBuilder modelEvaluatorBuilder){
+		return modelEvaluatorBuilder.getCheckSchema();
+	}
+
+	static
 	public ModelEvaluatorBuilder setCheckSchema(ModelEvaluatorBuilder modelEvaluatorBuilder, boolean checkSchema){
 		return modelEvaluatorBuilder.setCheckSchema(checkSchema);
 	}

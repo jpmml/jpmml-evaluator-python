@@ -35,8 +35,18 @@ public class PythonLoadingModelEvaluatorBuilderInvoker extends PythonModelEvalua
 	}
 
 	static
+	public boolean getLocatable(LoadingModelEvaluatorBuilder loadingModelEvaluatorBuilder){
+		return loadingModelEvaluatorBuilder.getLocatable();
+	}
+
+	static
 	public LoadingModelEvaluatorBuilder setLocatable(LoadingModelEvaluatorBuilder loadingModelEvaluatorBuilder, boolean locatable){
 		return loadingModelEvaluatorBuilder.setLocatable(locatable);
+	}
+
+	static
+	public boolean getMutable(LoadingModelEvaluatorBuilder loadingModelEvaluatorBuilder){
+		return loadingModelEvaluatorBuilder.getMutable();
 	}
 
 	static
