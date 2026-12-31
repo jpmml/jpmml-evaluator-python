@@ -41,6 +41,10 @@ def build_iris(classifier, name, **pmml_options):
 	store_pmml(pipeline, name)
 	species = DataFrame(pipeline.predict(iris_X), columns = ["Species"])
 	species_proba = DataFrame(pipeline.predict_proba(iris_X), columns = ["probability(setosa)", "probability(versicolor)", "probability(virginica)"])
-	store_csv(pandas.concat((species, species_proba), axis = 1), name)
+	species = pandas.concat((species, species_proba), axis = 1)
+	if pmml_options.get("winner_id", False):
+		species_apply = DataFrame(classifier.apply(iris_X), columns = ["nodeId"])
+		species = pandas.concat((species, species_apply), axis = 1)
+	store_csv(species, name)
 
-build_iris(DecisionTreeClassifier(max_depth = 2, random_state = 15), "DecisionTreeIris", compact = False)
+build_iris(DecisionTreeClassifier(max_depth = 2, random_state = 15), "DecisionTreeIris", compact = False, winner_id = True)

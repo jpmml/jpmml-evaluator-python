@@ -291,7 +291,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 		self.assertEqual(2, len(evaluator.getInputFields()))
 		self.assertEqual(1, len(evaluator.getTargetFields()))
-		self.assertEqual(4, len(evaluator.getOutputFields()))
+		self.assertEqual(5, len(evaluator.getOutputFields()))
 
 		targetField = evaluator.getTargetFields()[0]
 
@@ -332,12 +332,13 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 		results = evaluator.evaluate(arguments)
 		print(results)
 
-		self.assertEqual(5, len(results))
+		self.assertEqual(6, len(results))
 
 		self.assertEqual(self.DATA_RECORD.prediction, results[self.TARGET_NAME])
 		self.assertEqual(1.0, results["probability(setosa)"])
 		self.assertEqual(0.0, results["probability(versicolor)"])
 		self.assertEqual(0.0, results["probability(virginica)"])
+		self.assertEqual(1, results["nodeId"])
 		self.assertTrue(results["report(probability(versicolor))"].startswith("<math "))
 
 		evaluator.suppressResultFields([targetField])
@@ -345,7 +346,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 		results = evaluator.evaluate(arguments)
 
-		self.assertEqual(4, len(results))
+		self.assertEqual(5, len(results))
 
 		evaluator.suppressResultFields([])
 		self.assertFalse(hasattr(evaluator, "dropColumns"))
@@ -356,7 +357,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 		results_df = evaluator.evaluateAll(arguments_df, parallelism = 1)
 		#print(results_df.head(5))
 
-		self.assertEqual((150, 5), results_df.shape)
+		self.assertEqual((150, 6), results_df.shape)
 		self.assertEqual(arguments_df.index.tolist(), results_df.index.tolist())
 		self.assertIsNot(arguments_df.index, results_df.index)
 
@@ -403,19 +404,20 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 		results_df, errors = evaluator.evaluateAll(arguments_df, error_col = None, parallelism = 3)
 
 		self.assertIsInstance(results_df, type(arguments_df))
-		self.assertEqual((150, 4), results_df.shape)
+		self.assertEqual((150, 5), results_df.shape)
 		self.checkIndex(arguments_df, results_df)
 
 		self.assertEqual(expected_results_df.columns.tolist(), list(results_df.columns))
 		self.assertEqual(expected_results_df[targetFieldName].to_list(), results_df[targetFieldName].to_list())
 		self.assertTrue(numpy.allclose(expected_results_df[probabilityOutputFieldNames].to_numpy(), results_df[probabilityOutputFieldNames].to_numpy(), rtol = 1e-13, atol = 1e-13))
+		self.assertEqual(expected_results_df["nodeId"].to_list(), results_df["nodeId"].to_list())
 
 		self.assertIsNone(errors)
 
 		results_df = evaluator.evaluateAll(error_arguments_df)
 
 		self.assertIsInstance(results_df, type(arguments_df))
-		self.assertEqual((150, 5), results_df.shape)
+		self.assertEqual((150, 6), results_df.shape)
 		self.checkIndex(error_arguments_df, results_df)
 
 		self.assertEqual(1, sum(value is not None for value in results_df["errors"].to_list()))
@@ -424,7 +426,7 @@ class EvaluatorTest(DecisionTreeIris, TestCase):
 
 		results_df, errors = evaluator.evaluateAll(error_arguments_df, error_col = None)
 
-		self.assertEqual((150, 4), results_df.shape)
+		self.assertEqual((150, 5), results_df.shape)
 		self.checkIndex(error_arguments_df, results_df)
 
 		self.assertIsNone(results_df[self.TARGET_NAME].to_list()[13])

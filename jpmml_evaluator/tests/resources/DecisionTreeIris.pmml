@@ -2,7 +2,7 @@
 <PMML xmlns="http://www.dmg.org/PMML-4_4" xmlns:data="http://jpmml.org/jpmml-model/InlineTable" version="4.4">
 	<Header>
 		<Application name="SkLearn2PMML package" version="0.135.0"/>
-		<Timestamp>2026-12-31T09:44:44Z</Timestamp>
+		<Timestamp>2026-12-31T09:47:53Z</Timestamp>
 	</Header>
 	<DataDictionary>
 		<DataField name="Species" optype="categorical" dataType="string">
@@ -23,25 +23,26 @@
 			<OutputField name="probability(setosa)" optype="continuous" dataType="double" feature="probability" value="setosa"/>
 			<OutputField name="probability(versicolor)" optype="continuous" dataType="double" feature="probability" value="versicolor"/>
 			<OutputField name="probability(virginica)" optype="continuous" dataType="double" feature="probability" value="virginica"/>
+			<OutputField name="nodeId" optype="categorical" dataType="integer" feature="entityId"/>
 			<OutputField name="report(probability(versicolor))" optype="categorical" dataType="string" x-reportField="probability(versicolor)" feature="x-report"/>
 		</Output>
-		<Node recordCount="150">
+		<Node id="0" recordCount="150">
 			<True/>
-			<Node score="setosa" recordCount="50">
+			<Node id="1" score="setosa" recordCount="50">
 				<SimplePredicate field="Petal.Length" operator="lessOrEqual" value="2.4499998"/>
 				<ScoreDistribution value="setosa" recordCount="50"/>
 				<ScoreDistribution value="versicolor" recordCount="0"/>
 				<ScoreDistribution value="virginica" recordCount="0"/>
 			</Node>
-			<Node recordCount="100">
+			<Node id="2" recordCount="100">
 				<SimplePredicate field="Petal.Length" operator="greaterThan" value="2.4499998"/>
-				<Node score="versicolor" recordCount="54">
+				<Node id="3" score="versicolor" recordCount="54">
 					<SimplePredicate field="Petal.Width" operator="lessOrEqual" value="1.75"/>
 					<ScoreDistribution value="setosa" recordCount="0"/>
 					<ScoreDistribution value="versicolor" recordCount="49"/>
 					<ScoreDistribution value="virginica" recordCount="5"/>
 				</Node>
-				<Node score="virginica" recordCount="46">
+				<Node id="4" score="virginica" recordCount="46">
 					<SimplePredicate field="Petal.Width" operator="greaterThan" value="1.75"/>
 					<ScoreDistribution value="setosa" recordCount="0"/>
 					<ScoreDistribution value="versicolor" recordCount="1"/>
