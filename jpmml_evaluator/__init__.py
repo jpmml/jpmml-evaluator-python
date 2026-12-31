@@ -380,6 +380,13 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 		return self
 
 	def transpile(self, path = None):
+		""" Translates and compiles the PMML class model object to Java bytecode.
+
+		The PMML object must have been loaded as mutable.
+		To ensure mutability, call setMutable(True) before loading.
+		"""
+		if not self.getMutable():
+			raise RuntimeError("The PMML object is not mutable. Call setMutable(True) and re-load")
 		if isinstance(path, os.PathLike):
 			path = os.fspath(path)
 		if path:
