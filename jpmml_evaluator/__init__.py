@@ -337,6 +337,10 @@ class LoadingModelEvaluatorBuilder(ModelEvaluatorBuilder):
 		self._invokeJavaModelEvaluatorBuilder("setLocatable", locatable)
 		return self
 
+	def setMutable(self, mutable = False):
+		self._invokeJavaModelEvaluatorBuilder("setMutable", mutable)
+		return self
+
 	def loadFile(self, path):
 		if isinstance(path, os.PathLike):
 			path = os.fspath(path)
@@ -430,7 +434,8 @@ def make_evaluator(obj, backend = "jpype", lax = False, locatable = False, repor
 		raise TypeError("The backend object (Python class {0}) is not a {1} or a backend alias string".format(_fqn(backend), JavaBackend.__name__))
 
 	evaluatorBuilder = LoadingModelEvaluatorBuilder(backend, lax) \
-		.setLocatable(locatable)
+		.setLocatable(locatable) \
+		.setMutable(bool(transpile))
 
 	if isinstance(obj, os.PathLike):
 		evaluatorBuilder = evaluatorBuilder.loadFile(obj)

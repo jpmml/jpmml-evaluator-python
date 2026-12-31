@@ -40,6 +40,11 @@ public class PythonLoadingModelEvaluatorBuilderInvoker extends PythonModelEvalua
 	}
 
 	static
+	public LoadingModelEvaluatorBuilder setMutable(LoadingModelEvaluatorBuilder loadingModelEvaluatorBuilder, boolean mutable){
+		return loadingModelEvaluatorBuilder.setMutable(mutable);
+	}
+
+	static
 	public LoadingModelEvaluatorBuilder load(LoadingModelEvaluatorBuilder loadingModelEvaluatorBuilder, File file) throws IOException, ParserConfigurationException, SAXException, JAXBException {
 		return loadingModelEvaluatorBuilder.load(file);
 	}
